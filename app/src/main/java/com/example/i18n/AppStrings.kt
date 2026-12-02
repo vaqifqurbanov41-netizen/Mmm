@@ -845,6 +845,45 @@ interface AppStrings {
     val pestCropCountBadgeFormat: String
     val invalidDateFormatError: String
     val saveFailedError: String
+    val insuranceRegionPickerTitle: String
+    val insuranceRegionSearchHint: String
+    val insuranceCropPickerTitle: String
+    val insuranceCropSearchHint: String
+    val insuranceAreaUnitHa: String
+    val insuranceAreaUnitSot: String
+    val insuranceCultivationIrrigated: String
+    val insuranceCultivationRainfed: String
+    val insuranceRangeHintFormat: String
+    val insuranceClampedWarningFormat: String
+    val insuranceClampFixBtn: String
+    val insuranceTariffBreakdownLabel: String
+    val insurancePkgBaseLockedTitle: String
+    val insurancePkgBaseLockedSub: String
+    val insurancePkgDiseaseTitle: String
+    val insurancePkgDiseaseSub: String
+    val insurancePkgStemTitle: String
+    val insurancePkgStemSub: String
+    val insuranceDiscountsTitle: String
+    val insuranceDiscountsCapNote: String
+    val insuranceYoungFarmerLabel: String
+    val insuranceHailNetLabel: String
+    val insuranceClaimFreeYearsLabel: String
+    val insuranceClaimFreeOption0: String
+    val insuranceClaimFreeOption1: String
+    val insuranceClaimFreeOption2: String
+    val insuranceClaimFreeOption3Plus: String
+    val insuranceDiscountAppliedLabel: String
+    val insuranceFirstInstallmentNoteFormat: String
+    val insuranceClaimSimTitle: String
+    val insuranceClaimDamageLabel: String
+    val insuranceClaimRiskBase: String
+    val insuranceClaimRiskDisease: String
+    val insuranceClaimGrossLossLabel: String
+    val insuranceClaimDeductibleLabel: String
+    val insuranceClaimEstimatedPayoutLabel: String
+    val insuranceExactTableBadge: String
+    val insuranceGuideTableBadge: String
+    val insurancePdfPresetBtn: String
 }
 
 val LocalStrings = staticCompositionLocalOf<AppStrings> {
