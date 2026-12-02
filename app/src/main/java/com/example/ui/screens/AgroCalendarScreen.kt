@@ -116,12 +116,14 @@ fun AgroCalendarScreen(
             appendLine()
             tasks.forEach { appendLine("• $it") }
         }
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "$cropName — $monthTitle")
-            putExtra(Intent.EXTRA_TEXT, text)
+        runCatching {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, "$cropName — $monthTitle")
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            context.startActivity(Intent.createChooser(intent, monthTitle))
         }
-        context.startActivity(Intent.createChooser(intent, monthTitle))
     }
 
     LazyColumn(

@@ -2,6 +2,7 @@ package com.example.domain
 
 import com.example.data.model.FarmField
 import com.example.data.remote.HistoricalClimateResponse
+import com.example.i18n.AppLanguage
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -17,7 +18,13 @@ data class ClimateRegionPreset(
     val nameRu: String,
     val lat: Double,
     val lon: Double,
-)
+) {
+    fun localizedName(language: AppLanguage): String = when (language) {
+        AppLanguage.AZ -> nameAz
+        AppLanguage.EN -> nameEn
+        AppLanguage.RU -> nameRu
+    }
+}
 
 enum class ClimateExtremeType {
     FROST,
@@ -95,6 +102,7 @@ data class ClimateYearlySummary(
     val avgCloudCoverPct: Double,
     val avgPressureHpa: Double,
     val extremeDaysCount: Int,
+    val daysCount: Int = 365,
 )
 
 data class ClimateHistorySummary(
@@ -140,8 +148,8 @@ data class ClimateHistorySummary(
 )
 
 object ClimateHistoryUtils {
-    const val MAX_HISTORY_YEARS = 10
-    private const val MAX_HISTORY_DAYS = 3665L
+    const val MAX_HISTORY_YEARS = 30
+    private const val MAX_HISTORY_DAYS = 11000L
 
     val regionPresets = listOf(
         ClimateRegionPreset("ganja", "Gəncə-Daşkəsən", "Ganja-Dashkasan", "Гянджа-Дашкесан", 40.6782, 46.3606),
@@ -335,6 +343,7 @@ object ClimateHistoryUtils {
                             rec.windGustsMaxKmh >= 55.0 ||
                             isStormOrHailWmo(rec.weatherCode)
                     },
+                    daysCount = rows.size,
                 )
             }
 

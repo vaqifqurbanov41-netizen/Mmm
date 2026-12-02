@@ -36,7 +36,26 @@ object EquipmentReminderManager {
     private const val KEY_ALARM_CODES = "scheduled_alarm_codes"
     private const val KEY_NOTIFIED_PREFIX = "notified_"
     private const val KEY_WEATHER_NOTIFIED_PREFIX = "weather_notified_"
+    private const val KEY_LAST_SOUND_AT_MS = "last_sound_at_ms"
     private const val TEST_NOTIFICATION_ID = 991001
+    const val SOUND_BURST_COOLDOWN_MS = 4_000L
+
+    fun shouldPlayAlertSound(
+        nowMs: Long,
+        lastSoundAtMs: Long,
+        cooldownMs: Long = SOUND_BURST_COOLDOWN_MS,
+    ): Boolean = lastSoundAtMs <= 0L || (nowMs - lastSoundAtMs) >= cooldownMs
+
+    @Synchronized
+    private fun claimSoundSlot(
+        prefs: android.content.SharedPreferences,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        val lastAt = prefs.getLong(KEY_LAST_SOUND_AT_MS, 0L)
+        if (!shouldPlayAlertSound(nowMs, lastAt)) return false
+        prefs.edit().putLong(KEY_LAST_SOUND_AT_MS, nowMs).apply()
+        return true
+    }
 
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -92,9 +111,10 @@ object EquipmentReminderManager {
         notificationId: Int,
         channelName: String,
         channelId: String = CHANNEL_ID,
-    ) {
+        silent: Boolean = false,
+    ): Boolean {
         ensureNotificationChannel(context, channelName, channelId)
-        if (!hasNotificationPermission(context)) return
+        if (!hasNotificationPermission(context)) return false
 
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -114,26 +134,34 @@ object EquipmentReminderManager {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(contentPendingIntent)
-            .setVibrate(longArrayOf(0L, 250L, 120L, 250L))
-        if (soundUri != null) {
-            builder.setSound(soundUri)
+        if (silent) {
+            builder.setSilent(true)
+        } else {
+            builder.setVibrate(longArrayOf(0L, 250L, 120L, 250L))
+            if (soundUri != null) {
+                builder.setSound(soundUri)
+            }
         }
 
-        runCatching {
+        return runCatching {
             NotificationManagerCompat.from(context).notify(notificationId, builder.build())
-        }
+            true
+        }.getOrDefault(false)
     }
 
     fun sendTestReminderNotification(context: Context, strings: AppStrings) {
         ensureNotificationChannel(context, strings.eqNotifChannelName)
-        postNotification(
+        val posted = postNotification(
             context = context,
             title = strings.eqNotifDueTitle,
             body = strings.eqTestNotifBody,
             notificationId = TEST_NOTIFICATION_ID,
             channelName = strings.eqNotifChannelName,
+            silent = false,
         )
-        playNotificationChime(context)
+        if (!posted) {
+            playNotificationChime(context)
+        }
     }
 
     fun sourceKindLabel(kind: LocationSourceKind, strings: AppStrings): String = when (kind) {
@@ -160,7 +188,7 @@ object EquipmentReminderManager {
         if (alerts.isEmpty()) return
         ensureNotificationChannel(context, strings.weatherHazardNotifChannel, WEATHER_CHANNEL_ID)
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        var playedChime = false
+        var soundAllowedInSync = true
 
         alerts.forEach { alert ->
             val dedupKey = "${KEY_WEATHER_NOTIFIED_PREFIX}${alert.id}"
@@ -178,6 +206,10 @@ object EquipmentReminderManager {
                 advice,
             )
             val notifId = 810_000 + (abs(alert.id.hashCode()) % 150_000)
+            val shouldChime = soundAllowedInSync && claimSoundSlot(prefs)
+            if (shouldChime) {
+                soundAllowedInSync = false
+            }
             postNotification(
                 context = context,
                 title = "${strings.weatherHazardNotifTitle}: $eventTitle",
@@ -185,11 +217,8 @@ object EquipmentReminderManager {
                 notificationId = notifId,
                 channelName = strings.weatherHazardNotifChannel,
                 channelId = WEATHER_CHANNEL_ID,
+                silent = !shouldChime,
             )
-            if (!playedChime) {
-                playNotificationChime(context)
-                playedChime = true
-            }
             prefs.edit().putBoolean(dedupKey, true).apply()
         }
     }
@@ -224,7 +253,7 @@ object EquipmentReminderManager {
         }
 
         val activeCodes = mutableSetOf<String>()
-        var playedChimeThisSync = false
+        var soundAllowedInSync = true
 
         items.forEach { item ->
             val dates = listOf(
@@ -257,17 +286,18 @@ object EquipmentReminderManager {
                 if (daysLeft <= leadDays) {
                     val dedupKey = "${KEY_NOTIFIED_PREFIX}${item.id}_${kind}_${dateStr}_$leadDays"
                     if (!prefs.getBoolean(dedupKey, false)) {
+                        val shouldChime = soundAllowedInSync && claimSoundSlot(prefs)
+                        if (shouldChime) {
+                            soundAllowedInSync = false
+                        }
                         postNotification(
                             context = context,
                             title = strings.eqNotifDueTitle,
                             body = body,
                             notificationId = requestCode,
                             channelName = strings.eqNotifChannelName,
+                            silent = !shouldChime,
                         )
-                        if (!playedChimeThisSync) {
-                            playNotificationChime(context)
-                            playedChimeThisSync = true
-                        }
                         prefs.edit().putBoolean(dedupKey, true).apply()
                     }
                 } else {

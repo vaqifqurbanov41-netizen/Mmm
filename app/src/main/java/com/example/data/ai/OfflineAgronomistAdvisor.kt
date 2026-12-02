@@ -211,13 +211,7 @@ object OfflineAgronomistAdvisor {
 
         val matchedCropIds = buildSet {
             if (!cropIdFilter.isNullOrBlank()) add(cropIdFilter)
-            CropProtectionCatalog.crops.forEach { crop ->
-                val names = listOf(crop.name.az, crop.name.en, crop.name.ru)
-                    .map { CropProtectionCatalog.normalizeSearch(it) }
-                if (names.any { cname -> normQuery.contains(cname.take(4)) || tokens.any { cname.startsWith(it.take(4)) } }) {
-                    add(crop.id)
-                }
-            }
+            addAll(findMatchedCropIds(normQuery))
         }
 
         val candidates = if (!cropIdFilter.isNullOrBlank()) {
@@ -910,14 +904,16 @@ object OfflineAgronomistAdvisor {
             return appendNoteIfNeeded(body, aiFailureNote, language)
         }
 
-        // 10. General helpful offline summary listing all 11 crops + broad topics
-        val cropListText = CropProtectionCatalog.crops.joinToString(", ") { it.name.get(language) }
+        // 10. General helpful offline summary listing crops + broad topics
+        val cropSample = CropProtectionCatalog.crops.take(10).joinToString(", ") { it.name.get(language) }
+        val extraCount = (CropProtectionCatalog.crops.size - 10).coerceAtLeast(0)
+        val cropListText = if (extraCount > 0) "$cropSample +$extraCount" else cropSample
         val contextNote = if (farmContextSummary.isNotBlank()) "\n\n📋 ${farmContextSummary.replace("\n", " • ")}" else ""
         val fallback = when (language) {
             AppLanguage.AZ -> """
                 🌿 Yerli Aqronom Bələdçisi aktivdir
 
-                Bazamızdakı bütün bitkilər ($cropListText) üzrə ${CropProtectionCatalog.threats.size} xəstəlik/zərərverici, gübrələmə, suvarma və Aqrosığorta məlumatları əlçatandır. Nümunə sual yazın:
+                Bazamızdakı ${CropProtectionCatalog.crops.size} bitki ($cropListText) üzrə ${CropProtectionCatalog.threats.size} xəstəlik/zərərverici, gübrələmə, suvarma və Aqrosığorta məlumatları əlçatandır. Nümunə sual yazın:
                 • «Pomidor fitoftoroz müalicəsi»
                 • «Buğda azot və fosfor gübrəsi»
                 • «Damcılı suvarma rejimi»
@@ -952,10 +948,22 @@ object OfflineAgronomistAdvisor {
     private fun findMatchedCropIds(normQuery: String): Set<String> {
         val tokens = normQuery.split(Regex("[^a-zа-я0-9]+")).filter { it.length >= 3 }
         return CropProtectionCatalog.crops.filter { crop ->
-            val allNames = listOf(crop.name.az, crop.name.en, crop.name.ru)
-                .map { CropProtectionCatalog.normalizeSearch(it) }
-            allNames.any { cname ->
-                normQuery.contains(cname.take(4)) || tokens.any { tok -> cname.startsWith(tok.take(4)) }
+            val nameWords = listOf(crop.name.az, crop.name.en, crop.name.ru)
+                .flatMap { CropProtectionCatalog.normalizeSearch(it).split(Regex("[^a-zа-я0-9]+")) }
+                .filter { it.length >= 3 && it != "and" && it != "karalyok" }
+            nameWords.any { word ->
+                if (word.length <= 3) {
+                    val allowedInflections = setOf(
+                        word, "${word}a", "${word}e", "${word}i", "${word}u",
+                        "${word}da", "${word}de", "${word}dan", "${word}den",
+                        "${word}in", "${word}un", "${word}la", "${word}le",
+                        "${word}lar", "${word}ler", "${word}s", "${word}y",
+                        "${word}ya", "${word}ye",
+                    )
+                    tokens.any { tok -> tok in allowedInflections }
+                } else {
+                    normQuery.contains(word.take(4)) || tokens.any { tok -> word.startsWith(tok.take(4)) }
+                }
             }
         }.map { it.id }.toSet()
     }
@@ -964,9 +972,14 @@ object OfflineAgronomistAdvisor {
         val normQuery = CropProtectionCatalog.normalizeSearch(query)
         if (normQuery.isBlank()) return emptyList()
 
+        val stopTokens = setOf(
+            "ayi", "gun", "var", "yox", "bir", "iki", "ucun", "gor", "ele", "ona", "buna",
+            "the", "and", "for", "with", "from", "not", "can", "are", "was",
+            "для", "или", "при", "что", "как", "это", "все", "его", "она",
+        )
         val tokens = normQuery
             .split(Regex("[^a-zа-я0-9]+"))
-            .filter { it.length >= 3 }
+            .filter { it.length >= 3 && it !in stopTokens }
             .distinct()
 
         val matchedCropIds = findMatchedCropIds(normQuery)
@@ -985,10 +998,16 @@ object OfflineAgronomistAdvisor {
                     threat.searchIngredientKey,
                 ).joinToString(" ")
             )
+            val searchableWords = searchable.split(Regex("[^a-zа-я0-9]+"))
 
             tokens.forEach { tok ->
                 val stem = if (tok.length >= 5) tok.take(5) else tok
-                if (searchable.contains(tok)) score += 4
+                val matched = if (tok.length <= 3) {
+                    searchableWords.any { w -> w == tok }
+                } else {
+                    searchable.contains(tok)
+                }
+                if (matched) score += 4
                 else if (stem.length >= 4 && searchable.contains(stem)) score += 2
             }
 

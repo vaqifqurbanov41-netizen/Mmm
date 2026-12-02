@@ -139,6 +139,39 @@ class FarmRepository(
         }
     }
 
+    suspend fun seedProfileNameIfMissing(accountDisplayName: String?) {
+        val cleanName = accountDisplayName?.trim()?.take(120).orEmpty()
+        if (cleanName.isBlank()) return
+        val uid = requireUserId()
+        val docRef = db.collection("users").document(uid)
+        try {
+            val existing = docRef.get().await()
+            if (!existing.exists()) {
+                docRef.set(
+                    mapOf(
+                        "userId" to uid,
+                        "fullName" to cleanName,
+                        "phone" to "",
+                        "place" to "",
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    )
+                ).await()
+            } else if (existing.getString("fullName").isNullOrBlank()) {
+                docRef.update(
+                    mapOf(
+                        "fullName" to cleanName,
+                        "updatedAt" to FieldValue.serverTimestamp(),
+                    )
+                ).await()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+        }
+    }
+
     // Fields
     fun observeFields(): Flow<List<FarmField>> =
         observeUserSubcollection("fields", FarmField::class.java)

@@ -59,8 +59,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.example.data.model.FarmField
+import com.example.domain.ClimateForecastEngine
 import com.example.domain.ClimateHistorySummary
 import com.example.domain.ClimateHistoryUtils
+import com.example.i18n.AppLanguage
 import com.example.i18n.LocalStrings
 import com.example.ui.components.AqroCard
 import com.example.ui.components.DangerBannerBox
@@ -84,6 +86,7 @@ fun LazyListScope.climateHistorySectionItems(
     onLoadClimateHistory: (Double, Double, String, String, String) -> Unit,
     monthlyTitle: String,
     windUnit: String,
+    language: AppLanguage = AppLanguage.AZ,
 ) {
     item {
         ClimateHistoryControlsCard(
@@ -93,6 +96,7 @@ fun LazyListScope.climateHistorySectionItems(
             defaultLon = defaultLon,
             onSelectField = onSelectField,
             onLoadClimateHistory = onLoadClimateHistory,
+            language = language,
         )
     }
 
@@ -109,6 +113,25 @@ fun LazyListScope.climateHistorySectionItems(
                 climateState = climateState,
                 summary = summary,
             )
+        }
+        val forecastReport = climateState.forecast ?: ClimateForecastEngine.buildForecast(summary)
+        if (forecastReport != null) {
+            item {
+                ClimateForecastCard(
+                    report = forecastReport,
+                    isLoading = climateState.isLoading,
+                    onQuickLoadYears = { years ->
+                        val range = ClimateHistoryUtils.defaultDateRange(years * 12)
+                        onLoadClimateHistory(
+                            climateState.lat,
+                            climateState.lon,
+                            range.first,
+                            range.second,
+                            climateState.locationLabel,
+                        )
+                    },
+                )
+            }
         }
         item {
             ClimateTimeMapCard(
@@ -169,6 +192,7 @@ fun ClimateHistoryControlsCard(
     defaultLon: Double,
     onSelectField: (FarmField?) -> Unit = {},
     onLoadClimateHistory: (Double, Double, String, String, String) -> Unit,
+    language: AppLanguage = AppLanguage.AZ,
 ) {
     val strings = LocalStrings.current
     val extra = LocalAqroColors.current
@@ -242,6 +266,7 @@ fun ClimateHistoryControlsCard(
             modifier = Modifier.horizontalScroll(rememberScrollState()),
         ) {
             ClimateHistoryUtils.regionPresets.forEach { preset ->
+                val localizedRegion = preset.localizedName(language)
                 FilterChip(
                     selected = selectedFieldId == null && selectedRegionId == preset.id,
                     onClick = {
@@ -250,10 +275,10 @@ fun ClimateHistoryControlsCard(
                         selectedRegionId = preset.id
                         latText = formatNumber(preset.lat, 4)
                         lonText = formatNumber(preset.lon, 4)
-                        locationLabel = preset.nameAz
+                        locationLabel = localizedRegion
                         validationError = null
                     },
-                    label = { Text(preset.nameAz, maxLines = 1) },
+                    label = { Text(localizedRegion, maxLines = 1) },
                     modifier = Modifier.testTag("climate_region_chip_${preset.id}"),
                 )
             }
@@ -292,6 +317,9 @@ fun ClimateHistoryControlsCard(
             24 to strings.climatePreset2y,
             60 to strings.climatePreset5y,
             120 to strings.climatePreset10y,
+            180 to strings.climatePreset15y,
+            240 to strings.climatePreset20y,
+            360 to strings.climatePreset30y,
         )
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -381,6 +409,19 @@ fun ClimateHistoryControlsCard(
             }
         }
 
+        if (climateState.isLoading && climateState.loadingTotalChunks > 1) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = String.format(
+                    strings.climateLoadingChunkFormat,
+                    climateState.loadingChunkIndex.coerceAtLeast(1),
+                    climateState.loadingTotalChunks,
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Medium,
+            )
+        }
         if (validationError != null) {
             Spacer(modifier = Modifier.height(8.dp))
             DangerBannerBox(text = validationError!!)
@@ -423,7 +464,7 @@ private fun ClimateSummaryOverviewCard(
 
     AqroCard(containerColor = extra.pale) {
         Text(
-            text = "${climateState.locationLabel} (${summary.startDate} — ${summary.endDate}, ${summary.daysCount} gün)",
+            text = "${climateState.locationLabel} (${summary.startDate} — ${summary.endDate}, ${summary.daysCount} ${strings.dayShortUnit})",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
         )
@@ -443,7 +484,7 @@ private fun ClimateSummaryOverviewCard(
                 icon = Icons.Filled.WaterDrop,
                 label = strings.climateTotalPrecipLabel,
                 value = "${summary.totalPrecipMm.roundToInt()} mm",
-                sub = "${summary.rainyDays} d • RH ${summary.avgHumidityPct.roundToInt()}%",
+                sub = "${summary.rainyDays} ${strings.dayShortUnit} • RH ${summary.avgHumidityPct.roundToInt()}%",
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }

@@ -415,9 +415,9 @@ class QuizParserAndEngineTest {
             1 0 0 1 54 656 Tm (2. Sol ikinci sual hansidir?) Tj
             1 0 0 1 320 720 Tm (A\) 5 sm B\) 5 dm) Tj
             1 0 0 1 320 700 Tm (C\) 2 sm D\) 3 sm) Tj
-            1 0 0 1 320 674 Tm (3. Sag sutun suali: hissesi necedir?) Tj
-            1 0 0 1 390 658 Tm (1) Tj
-            1 0 0 1 390 644 Tm (6) Tj
+            1 0 0 1 320 651 Tm (3. Sag sutun suali: hissesi) Tj
+            1 0 0 1 470 658 Tm (1) Tj
+            1 0 0 1 470 644 Tm (6) Tj
             1 0 0 1 320 626 Tm (A\) 20 B\) 30) Tj
             1 0 0 1 320 608 Tm (C\) 40 D\) 50) Tj
             ET
@@ -431,7 +431,7 @@ class QuizParserAndEngineTest {
         assertEquals(listOf("14", "10", "11", "18"), parsed.questions[0].allOptions)
         assertEquals(listOf("5 sm", "5 dm", "2 sm", "3 sm"), parsed.questions[1].allOptions)
         assertEquals(listOf("20", "30", "40", "50"), parsed.questions[2].allOptions)
-        assertTrue(parsed.questions[2].questionText.contains("1/6"))
+        assertTrue("Got: ${parsed.questions[2].questionText}", parsed.questions[2].questionText.contains("1/6"))
     }
 
     @Test

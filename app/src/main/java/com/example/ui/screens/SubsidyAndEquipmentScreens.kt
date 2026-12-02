@@ -51,6 +51,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +69,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.data.local.normalizeAndValidateIsoDate
 import com.example.data.model.EquipmentItem
 import com.example.data.model.SubsidyDeclaration
 import com.example.i18n.AppLanguage
@@ -86,6 +91,7 @@ import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.LocalAqroColors
 import com.example.ui.theme.WarningAmber
 import com.example.ui.viewmodel.EquipmentStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -112,6 +118,7 @@ fun SubsidyScreen(
     var declDate by remember { mutableStateOf(todayIsoDateString()) }
     var declTitle by remember { mutableStateOf("") }
     var declError by remember { mutableStateOf<String?>(null) }
+    var isDeclSaving by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<SubsidyDeclaration?>(null) }
 
     ConfirmDeleteDialog(
@@ -121,7 +128,15 @@ fun SubsidyScreen(
             val target = pendingDelete
             pendingDelete = null
             if (target != null && target.id.isNotBlank()) {
-                scope.launch { onDeleteDeclaration(target.id) }
+                scope.launch {
+                    try {
+                        onDeleteDeclaration(target.id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        declError = strings.saveFailedError
+                    }
+                }
             }
         },
         onDismiss = { pendingDelete = null },
@@ -261,16 +276,31 @@ fun SubsidyScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     Button(
                         onClick = {
+                            if (isDeclSaving) return@Button
+                            val normalizedDate = normalizeAndValidateIsoDate(declDate, allowBlank = false)
                             if (declDate.isBlank() || declTitle.isBlank()) {
                                 declError = strings.fillRequiredFields
+                            } else if (normalizedDate == null) {
+                                declError = strings.invalidDateFormatError
                             } else {
+                                isDeclSaving = true
                                 scope.launch {
-                                    onAddDeclaration(declDate, declTitle)
-                                    declTitle = ""
-                                    declError = null
+                                    try {
+                                        onAddDeclaration(normalizedDate, declTitle.trim())
+                                        declDate = normalizedDate
+                                        declTitle = ""
+                                        declError = null
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        declError = strings.saveFailedError
+                                    } finally {
+                                        isDeclSaving = false
+                                    }
                                 }
                             }
                         },
+                        enabled = !isDeclSaving,
                         modifier = Modifier.fillMaxWidth().testTag("save_decl_btn"),
                     ) {
                         Text(strings.btnSaveDecl)
@@ -332,10 +362,21 @@ fun EquipmentScreen(
     var inspectionDate by remember { mutableStateOf("") }
     var insuranceDate by remember { mutableStateOf("") }
     var formError by remember { mutableStateOf<String?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
     var pendingDelete by remember { mutableStateOf<EquipmentItem?>(null) }
     var hasNotifPermission by remember {
         mutableStateOf(EquipmentReminderManager.hasNotificationPermission(context))
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasNotifPermission = EquipmentReminderManager.hasNotificationPermission(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val notifPermissionLauncher = rememberLauncherForActivityResult(
@@ -396,7 +437,15 @@ fun EquipmentScreen(
             val target = pendingDelete
             pendingDelete = null
             if (target != null && target.id.isNotBlank()) {
-                scope.launch { onDeleteEquipment(target.id) }
+                scope.launch {
+                    try {
+                        onDeleteEquipment(target.id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        formError = strings.saveFailedError
+                    }
+                }
             }
         },
         onDismiss = { pendingDelete = null },
@@ -591,7 +640,7 @@ fun EquipmentScreen(
                 ) {
                     OutlinedTextField(
                         value = inspectionDate,
-                        onValueChange = { inspectionDate = it },
+                        onValueChange = { inspectionDate = it; formError = null },
                         label = { Text(strings.eqInspectionLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         placeholder = { Text("YYYY-MM-DD") },
                         singleLine = true,
@@ -599,7 +648,7 @@ fun EquipmentScreen(
                     )
                     OutlinedTextField(
                         value = insuranceDate,
-                        onValueChange = { insuranceDate = it },
+                        onValueChange = { insuranceDate = it; formError = null },
                         label = { Text(strings.eqInsuranceLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         placeholder = { Text("YYYY-MM-DD") },
                         singleLine = true,
@@ -617,21 +666,43 @@ fun EquipmentScreen(
                 ) {
                     Button(
                         onClick = {
+                            if (isSaving) return@Button
+                            val normInspection = normalizeAndValidateIsoDate(inspectionDate, allowBlank = true)
+                            val normInsurance = normalizeAndValidateIsoDate(insuranceDate, allowBlank = true)
                             if (name.isBlank()) {
                                 formError = strings.fillRequiredFields
+                            } else if (normInspection == null || normInsurance == null) {
+                                formError = strings.invalidDateFormatError
                             } else {
+                                isSaving = true
                                 scope.launch {
-                                    onSaveEquipment(editingItem, name, model, plateCode, inspectionDate, insuranceDate)
-                                    editingItem = null
-                                    name = ""
-                                    model = ""
-                                    plateCode = ""
-                                    inspectionDate = ""
-                                    insuranceDate = ""
-                                    formError = null
+                                    try {
+                                        onSaveEquipment(
+                                            editingItem,
+                                            name.trim(),
+                                            model.trim(),
+                                            plateCode.trim(),
+                                            normInspection,
+                                            normInsurance,
+                                        )
+                                        editingItem = null
+                                        name = ""
+                                        model = ""
+                                        plateCode = ""
+                                        inspectionDate = ""
+                                        insuranceDate = ""
+                                        formError = null
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        formError = strings.saveFailedError
+                                    } finally {
+                                        isSaving = false
+                                    }
                                 }
                             }
                         },
+                        enabled = !isSaving,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()

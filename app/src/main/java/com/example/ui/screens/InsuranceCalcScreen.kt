@@ -183,12 +183,14 @@ fun InsuranceCalcScreen(
             appendLine("${strings.insuranceStateSupportLabel}: -${formatNumber(stateSubsidyAmount, 2)} AZN")
             append("${strings.insuranceFarmerPaysLabel}: ${formatNumber(farmerPays, 2)} AZN")
         }
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, strings.insuranceTitle)
-            putExtra(Intent.EXTRA_TEXT, text)
+        runCatching {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, strings.insuranceTitle)
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            context.startActivity(Intent.createChooser(intent, strings.insuranceTitle))
         }
-        context.startActivity(Intent.createChooser(intent, strings.insuranceTitle))
     }
 
     if (showBranchesDialog) {
@@ -481,7 +483,7 @@ fun InsuranceCalcScreen(
                         border = BorderStroke(1.dp, extra.line),
                     ) {
                         Text(
-                            text = String.format(Locale.US, strings.insurancePerHaFormat, perHectareCost),
+                            text = String.format(language.locale, strings.insurancePerHaFormat, perHectareCost),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),

@@ -60,6 +60,27 @@ fun daysUntilIsoDate(dateStr: String): Long? {
     }
 }
 
+fun normalizeAndValidateIsoDate(raw: String, allowBlank: Boolean = false): String? {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return if (allowBlank) "" else null
+    val outFmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
+    val acceptedPatterns = listOf("yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy", "yyyy/MM/dd")
+    for (pattern in acceptedPatterns) {
+        try {
+            val inFmt = SimpleDateFormat(pattern, Locale.US).apply { isLenient = false }
+            val parsed = inFmt.parse(trimmed) ?: continue
+            val cal = Calendar.getInstance().apply { time = parsed }
+            val year = cal.get(Calendar.YEAR)
+            if (year in 1900..2100) {
+                return outFmt.format(parsed)
+            }
+        } catch (_: Exception) {
+            // Try next accepted format
+        }
+    }
+    return null
+}
+
 fun evaluateEquipmentStatus(dateStr: String, warningDays: Int = 30): EquipmentStatus? {
     val daysLeft = daysUntilIsoDate(dateStr) ?: return null
     val lead = warningDays.coerceAtLeast(1)

@@ -108,12 +108,14 @@ fun SeedsScreen(
             appendLine("${strings.seedResistanceLabel}: ${variety.resistance.get(language)}")
             append("${strings.seedAgronomyTipLabel}: ${variety.agronomyTip.get(language)}")
         }
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, variety.name)
-            putExtra(Intent.EXTRA_TEXT, text)
+        runCatching {
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, variety.name)
+                putExtra(Intent.EXTRA_TEXT, text)
+            }
+            context.startActivity(Intent.createChooser(intent, strings.seedShareBtn))
         }
-        context.startActivity(Intent.createChooser(intent, strings.seedShareBtn))
     }
 
     detailVariety?.let { variety ->

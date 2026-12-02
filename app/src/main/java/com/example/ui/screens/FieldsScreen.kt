@@ -125,6 +125,7 @@ import com.example.ui.theme.DangerRed
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.LocalAqroColors
 import com.example.ui.viewmodel.DocScanUiState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
@@ -222,6 +223,7 @@ fun FieldsScreen(
     var fieldLocation by remember { mutableStateOf("") }
     var formMessage by remember { mutableStateOf<String?>(null) }
     var formError by remember { mutableStateOf<String?>(null) }
+    var isFormSaving by remember { mutableStateOf(false) }
     var fieldPendingDelete by remember { mutableStateOf<FarmField?>(null) }
 
     // Keep text fields synchronized with polygon measurements when points exist
@@ -736,6 +738,7 @@ fun FieldsScreen(
         var quickCrop by remember { mutableStateOf(fieldCrop) }
         var quickLocation by remember { mutableStateOf(fieldLocation) }
         var quickError by remember { mutableStateOf<String?>(null) }
+        var isQuickSaving by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { showQuickSaveDialog = false },
             title = { Text(strings.mapQuickSaveTitle, fontWeight = FontWeight.Bold) },
@@ -787,28 +790,39 @@ fun FieldsScreen(
             confirmButton = {
                 Button(
                     onClick = {
+                        if (isQuickSaving) return@Button
                         if (quickName.isBlank() || quickCrop.isBlank() || measurements.areaHa <= 0.0) {
                             quickError = strings.fillRequiredFields
                         } else {
                             val encodedCoords = mapPoints.map { GeoUtils.encodeCoord(it) }
+                            isQuickSaving = true
                             scope.launch {
-                                onSaveField(
-                                    quickName.trim(),
-                                    quickCrop.trim(),
-                                    measurements.areaHa,
-                                    measurements.widthM,
-                                    measurements.lengthM,
-                                    quickLocation.trim(),
-                                    encodedCoords,
-                                )
-                                fieldName = ""
-                                fieldCrop = ""
-                                fieldLocation = ""
-                                formMessage = strings.fieldSavedToast
-                                showQuickSaveDialog = false
+                                try {
+                                    onSaveField(
+                                        quickName.trim(),
+                                        quickCrop.trim(),
+                                        measurements.areaHa,
+                                        measurements.widthM,
+                                        measurements.lengthM,
+                                        quickLocation.trim(),
+                                        encodedCoords,
+                                    )
+                                    fieldName = ""
+                                    fieldCrop = ""
+                                    fieldLocation = ""
+                                    formMessage = strings.fieldSavedToast
+                                    showQuickSaveDialog = false
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    quickError = strings.saveFailedError
+                                } finally {
+                                    isQuickSaving = false
+                                }
                             }
                         }
                     },
+                    enabled = !isQuickSaving,
                     modifier = Modifier.testTag("quick_save_confirm_btn"),
                 ) {
                     Text(strings.save)
@@ -829,7 +843,15 @@ fun FieldsScreen(
             val target = fieldPendingDelete
             fieldPendingDelete = null
             if (target != null && target.id.isNotBlank()) {
-                scope.launch { onDeleteField(target.id) }
+                scope.launch {
+                    try {
+                        onDeleteField(target.id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        formError = strings.saveFailedError
+                    }
+                }
             }
         },
         onDismiss = { fieldPendingDelete = null },
@@ -1571,6 +1593,7 @@ fun FieldsScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 Button(
                     onClick = {
+                        if (isFormSaving) return@Button
                         val sizeVal = fieldSizeInput.replace(",", ".").toDoubleOrNull()
                             ?: measurements.areaHa.takeIf { it > 0 }
                         if (fieldName.isBlank() || fieldCrop.isBlank() || sizeVal == null || sizeVal <= 0) {
@@ -1579,19 +1602,37 @@ fun FieldsScreen(
                             val wVal = fieldWidthInput.replace(",", ".").toDoubleOrNull() ?: measurements.widthM
                             val lVal = fieldLengthInput.replace(",", ".").toDoubleOrNull() ?: measurements.lengthM
                             val encodedCoords = mapPoints.map { GeoUtils.encodeCoord(it) }
+                            isFormSaving = true
                             scope.launch {
-                                onSaveField(fieldName, fieldCrop, sizeVal, wVal, lVal, fieldLocation, encodedCoords)
-                                fieldName = ""
-                                fieldCrop = ""
-                                fieldSizeInput = ""
-                                fieldWidthInput = ""
-                                fieldLengthInput = ""
-                                fieldLocation = ""
-                                formError = null
-                                formMessage = strings.fieldSavedToast
+                                try {
+                                    onSaveField(
+                                        fieldName.trim(),
+                                        fieldCrop.trim(),
+                                        sizeVal,
+                                        wVal,
+                                        lVal,
+                                        fieldLocation.trim(),
+                                        encodedCoords,
+                                    )
+                                    fieldName = ""
+                                    fieldCrop = ""
+                                    fieldSizeInput = ""
+                                    fieldWidthInput = ""
+                                    fieldLengthInput = ""
+                                    fieldLocation = ""
+                                    formError = null
+                                    formMessage = strings.fieldSavedToast
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    formError = strings.saveFailedError
+                                } finally {
+                                    isFormSaving = false
+                                }
                             }
                         }
                     },
+                    enabled = !isFormSaving,
                     modifier = Modifier.fillMaxWidth().testTag("save_field_btn"),
                 ) {
                     Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))

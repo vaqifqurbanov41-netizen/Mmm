@@ -5,8 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,15 +26,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BugReport
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Compare
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Eco
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.LocalPharmacy
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +44,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -78,9 +79,9 @@ import com.example.ui.components.TabPillsRow
 import com.example.ui.components.formatNumber
 import com.example.ui.theme.DangerRed
 import com.example.ui.theme.LocalAqroColors
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PesticideScreen(
     language: AppLanguage,
@@ -98,6 +99,8 @@ fun PesticideScreen(
 
     // Tab 0: Crop -> Disease/Pest -> Active Ingredient Guide (NO commercial trade names)
     var selectedCropId by remember { mutableStateOf(CropProtectionCatalog.crops.first().id) }
+    var showCropPickerDialog by remember { mutableStateOf(false) }
+    var cropPickerQuery by remember { mutableStateOf("") }
     var threatFilterIndex by remember { mutableIntStateOf(0) } // 0=All, 1=Disease, 2=Pest
     var selectedThreatId by remember { mutableStateOf<String?>(CropProtectionCatalog.threatsForCrop("tomato").firstOrNull()?.id) }
     var comparedThreatMatch by remember { mutableStateOf<VisualThreatMatch?>(null) }
@@ -120,6 +123,7 @@ fun PesticideScreen(
     var newClassIndex by remember { mutableIntStateOf(1) } // 0=Class II, 1=Class III
     var newTarget by remember { mutableStateOf("") }
     var customFormError by remember { mutableStateOf<String?>(null) }
+    var isCustomSaving by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<CustomPesticide?>(null) }
 
     // Tab 3: Banned Search tab state
@@ -178,11 +182,149 @@ fun PesticideScreen(
             val item = pendingDelete
             pendingDelete = null
             if (item != null && item.id.isNotBlank()) {
-                scope.launch { onDeleteCustomPesticide(item.id) }
+                scope.launch {
+                    try {
+                        onDeleteCustomPesticide(item.id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        customFormError = strings.saveFailedError
+                    }
+                }
             }
         },
         onDismiss = { pendingDelete = null },
     )
+
+    if (showCropPickerDialog) {
+        val filteredCrops = remember(cropPickerQuery) {
+            val q = CropProtectionCatalog.normalizeSearch(cropPickerQuery)
+            if (q.isBlank()) {
+                CropProtectionCatalog.crops
+            } else {
+                CropProtectionCatalog.crops.filter { crop ->
+                    CropProtectionCatalog.normalizeSearch(crop.name.az).contains(q) ||
+                        CropProtectionCatalog.normalizeSearch(crop.name.en).contains(q) ||
+                        CropProtectionCatalog.normalizeSearch(crop.name.ru).contains(q) ||
+                        CropProtectionCatalog.threatsForCrop(crop.id).any { t ->
+                            CropProtectionCatalog.normalizeSearch(t.name.az).contains(q) ||
+                                CropProtectionCatalog.normalizeSearch(t.name.en).contains(q) ||
+                                CropProtectionCatalog.normalizeSearch(t.name.ru).contains(q)
+                        }
+                }
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { showCropPickerDialog = false },
+            modifier = Modifier.testTag("pest_crop_picker_dialog"),
+            title = {
+                Text(
+                    text = strings.pestCropPickerTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+            },
+            text = {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = cropPickerQuery,
+                        onValueChange = { cropPickerQuery = it },
+                        placeholder = { Text(strings.pestCropSearchPlaceholder) },
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        trailingIcon = {
+                            if (cropPickerQuery.isNotBlank()) {
+                                IconButton(
+                                    onClick = { cropPickerQuery = "" },
+                                    modifier = Modifier.testTag("pest_crop_search_clear_btn"),
+                                ) {
+                                    Icon(Icons.Filled.Clear, contentDescription = strings.clear)
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("pest_crop_search_input"),
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    if (filteredCrops.isEmpty()) {
+                        EmptyStateMessage(
+                            icon = Icons.Filled.Search,
+                            message = strings.pestCropEmptySearch,
+                        )
+                    } else {
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 360.dp)
+                                .testTag("pest_crop_picker_list"),
+                        ) {
+                            items(filteredCrops, key = { it.id }) { crop ->
+                                val isSelected = crop.id == selectedCropId
+                                val cropAllThreats = CropProtectionCatalog.threatsForCrop(crop.id)
+                                val dCount = cropAllThreats.count { it.kind == ThreatKind.DISEASE }
+                                val pCount = cropAllThreats.count { it.kind == ThreatKind.PEST }
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f) else extra.pale,
+                                    border = BorderStroke(
+                                        width = if (isSelected) 1.5.dp else 1.dp,
+                                        color = if (isSelected) MaterialTheme.colorScheme.primary else extra.line,
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            selectedCropId = crop.id
+                                            threatFilterIndex = 0
+                                            selectedThreatId = cropAllThreats.firstOrNull()?.id
+                                            showCropPickerDialog = false
+                                        }
+                                        .testTag("pest_crop_chip_${crop.id}"),
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                            Text(
+                                                text = crop.name.get(language),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            )
+                                            Text(
+                                                text = String.format(language.locale, strings.pestCropCountBadgeFormat, dCount, pCount),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = extra.muted,
+                                            )
+                                        }
+                                        if (isSelected) {
+                                            Icon(
+                                                imageVector = Icons.Filled.Check,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showCropPickerDialog = false }) {
+                    Text(strings.cancel)
+                }
+            },
+        )
+    }
 
     comparedThreatMatch?.let { match ->
         DiseasePhotoComparisonDialog(
@@ -229,26 +371,59 @@ fun PesticideScreen(
                             fontWeight = FontWeight.Bold,
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                            modifier = Modifier.fillMaxWidth(),
+                        val selectedCrop = CropProtectionCatalog.crops.firstOrNull { it.id == selectedCropId }
+                            ?: CropProtectionCatalog.crops.first()
+                        val selectedCropThreats = CropProtectionCatalog.threatsForCrop(selectedCrop.id)
+                        val selectedDiseasesCount = selectedCropThreats.count { it.kind == ThreatKind.DISEASE }
+                        val selectedPestsCount = selectedCropThreats.count { it.kind == ThreatKind.PEST }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = extra.pale,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    cropPickerQuery = ""
+                                    showCropPickerDialog = true
+                                }
+                                .testTag("pest_crop_selector_btn"),
                         ) {
-                            CropProtectionCatalog.crops.forEach { crop ->
-                                val selected = crop.id == selectedCropId
-                                FilterChip(
-                                    selected = selected,
-                                    onClick = {
-                                        selectedCropId = crop.id
-                                        threatFilterIndex = 0
-                                        selectedThreatId = CropProtectionCatalog.threatsForCrop(crop.id).firstOrNull()?.id
-                                    },
-                                    label = { Text(crop.name.get(language)) },
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primary,
-                                        selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                                    ),
-                                    modifier = Modifier.testTag("pest_crop_chip_${crop.id}"),
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Eco,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = selectedCrop.name.get(language),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = "${String.format(language.locale, strings.pestCropCountBadgeFormat, selectedDiseasesCount, selectedPestsCount)} • ${strings.pestCropSelectTapHint}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = extra.muted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.Filled.KeyboardArrowDown,
+                                    contentDescription = strings.pestCropPickerTitle,
+                                    tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
                         }
@@ -925,6 +1100,7 @@ fun PesticideScreen(
                         Spacer(modifier = Modifier.height(10.dp))
                         Button(
                             onClick = {
+                                if (isCustomSaving) return@Button
                                 val rate = newMaxRate.replace(",", ".").toDoubleOrNull()
                                 val days = newDays.toIntOrNull() ?: 14
                                 if (newName.isBlank() || rate == null || rate <= 0) {
@@ -932,15 +1108,25 @@ fun PesticideScreen(
                                 } else {
                                     val unitStr = if (newUnitIndex == 1) "kg/ha" else "L/ha"
                                     val clsStr = if (newClassIndex == 0) strings.pestClass2 else strings.pestClass3
+                                    isCustomSaving = true
                                     scope.launch {
-                                        onAddCustomPesticide(newName, rate, unitStr, days, clsStr, newTarget)
-                                        newName = ""
-                                        newMaxRate = ""
-                                        newTarget = ""
-                                        customFormError = null
+                                        try {
+                                            onAddCustomPesticide(newName, rate, unitStr, days, clsStr, newTarget)
+                                            newName = ""
+                                            newMaxRate = ""
+                                            newTarget = ""
+                                            customFormError = null
+                                        } catch (e: CancellationException) {
+                                            throw e
+                                        } catch (_: Exception) {
+                                            customFormError = strings.saveFailedError
+                                        } finally {
+                                            isCustomSaving = false
+                                        }
                                     }
                                 }
                             },
+                            enabled = !isCustomSaving,
                             modifier = Modifier.fillMaxWidth().testTag("add_custom_pest_btn"),
                         ) {
                             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))

@@ -499,6 +499,10 @@ class ExampleRobolectricTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("pesticide_screen").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("pest_crop_selector_btn").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("pest_crop_picker_dialog").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("pest_crop_picker_list").performScrollToNode(hasTestTag("pest_crop_chip_potato"))
         composeTestRule.onNodeWithTag("pest_crop_chip_potato").performClick()
         composeTestRule.waitForIdle()
 
@@ -883,6 +887,9 @@ class ExampleRobolectricTest {
             }
         }
         composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("pest_crop_selector_btn").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("pest_crop_picker_list").performScrollToNode(hasTestTag("pest_crop_chip_hazelnut"))
         composeTestRule.onNodeWithTag("pest_crop_chip_hazelnut").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("pesticide_screen").performScrollToNode(hasTestTag("pest_active_ingredient_text_hazelnut_powdery_mildew"))
@@ -890,7 +897,10 @@ class ExampleRobolectricTest {
             .assertIsDisplayed()
             .assertTextContains("Kükürd", substring = true)
 
-        composeTestRule.onNodeWithTag("pesticide_screen").performScrollToNode(hasTestTag("pest_crop_chip_alfalfa"))
+        composeTestRule.onNodeWithTag("pesticide_screen").performScrollToNode(hasTestTag("pest_crop_selector_btn"))
+        composeTestRule.onNodeWithTag("pest_crop_selector_btn").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("pest_crop_picker_list").performScrollToNode(hasTestTag("pest_crop_chip_alfalfa"))
         composeTestRule.onNodeWithTag("pest_crop_chip_alfalfa").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("pesticide_screen").performScrollToNode(hasTestTag("pest_threat_card_alfalfa_leaf_spot"))
@@ -901,7 +911,10 @@ class ExampleRobolectricTest {
             .assertIsDisplayed()
             .assertTextContains("Difenokonazol", substring = true)
 
-        composeTestRule.onNodeWithTag("pesticide_screen").performScrollToNode(hasTestTag("pest_crop_chip_wheat"))
+        composeTestRule.onNodeWithTag("pesticide_screen").performScrollToNode(hasTestTag("pest_crop_selector_btn"))
+        composeTestRule.onNodeWithTag("pest_crop_selector_btn").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("pest_crop_picker_list").performScrollToNode(hasTestTag("pest_crop_chip_wheat"))
         composeTestRule.onNodeWithTag("pest_crop_chip_wheat").performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("pesticide_screen").performScrollToNode(hasTestTag("pest_threat_card_wheat_fusarium_head_blight"))
@@ -1289,7 +1302,132 @@ class ExampleRobolectricTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("notifications_active_indicator").assertIsDisplayed()
     }
+
+    @Test
+    fun `profileScreenPrefillsNameFromGoogleAccountAndAllowsEditingOrResettingToAccountName`() {
+        var savedName = ""
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalStrings provides StringsAz) {
+                AqroMeslehetTheme {
+                    ProfileScreen(
+                        language = AppLanguage.AZ,
+                        themePreference = ThemePreference.SYSTEM,
+                        profile = null,
+                        userEmail = "farmer@gmail.com",
+                        accountDisplayName = "Elçin Məmmədov",
+                        onSelectLanguage = {},
+                        onSelectTheme = {},
+                        onSaveProfile = { name, _, _ -> savedName = name },
+                        onBack = {},
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("profile_account_prefill_note").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("profile_fullname_input").assertTextContains("Elçin Məmmədov", substring = true)
+        composeTestRule.onNodeWithTag("profile_use_account_name_btn").assertDoesNotExist()
+
+        composeTestRule.onNodeWithTag("profile_fullname_input").performTextReplacement("Elçin Təsərrüfat")
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithTag("profile_use_account_name_btn").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("profile_screen_list").performScrollToNode(hasTestTag("save_profile_btn"))
+        composeTestRule.onNodeWithTag("save_profile_btn").performClick()
+        composeTestRule.waitForIdle()
+        assertEquals("Elçin Təsərrüfat", savedName)
+    }
+
+    @Test
+    fun `weatherScreenDisplaysMultiDecadePresetsAndClimateForecastCard`() {
+        val times = mutableListOf<String>()
+        val tMax = mutableListOf<Double?>()
+        val tMin = mutableListOf<Double?>()
+        val tMean = mutableListOf<Double?>()
+        val precip = mutableListOf<Double?>()
+        val et0 = mutableListOf<Double?>()
+        val wind = mutableListOf<Double?>()
+        val rad = mutableListOf<Double?>()
+        val hum = mutableListOf<Double?>()
+
+        for (year in 2015..2025) {
+            for (month in 1..12) {
+                val mStr = month.toString().padStart(2, '0')
+                for (day in listOf(5, 15, 25)) {
+                    val dStr = day.toString().padStart(2, '0')
+                    times.add("$year-$mStr-$dStr")
+                    val baseT = 14.0 + (year - 2015) * 0.08 + when (month) {
+                        1, 2, 12 -> -9.0
+                        6, 7, 8 -> 13.0
+                        else -> 1.0
+                    }
+                    tMean.add(baseT)
+                    tMax.add(baseT + 6.0)
+                    tMin.add(baseT - 5.0)
+                    precip.add(if (month in 6..8) 2.0 else 18.0)
+                    et0.add(if (month in 6..8) 6.5 else 2.2)
+                    wind.add(16.0)
+                    rad.add(16.0)
+                    hum.add(62.0)
+                }
+            }
+        }
+
+        val multiYearSummary = com.example.domain.ClimateHistoryUtils.summarizeResponse(
+            com.example.data.remote.HistoricalClimateResponse(
+                latitude = 40.6782,
+                longitude = 46.3606,
+                daily = com.example.data.remote.HistoricalDailyDto(
+                    time = times,
+                    tempMax = tMax,
+                    tempMin = tMin,
+                    tempMean = tMean,
+                    precipitationSum = precip,
+                    et0Sum = et0,
+                    windMax = wind,
+                    radiationSum = rad,
+                    humidityMean = hum,
+                ),
+            )
+        )
+        val forecast = com.example.domain.ClimateForecastEngine.buildForecast(multiYearSummary)
+
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalStrings provides StringsAz) {
+                AqroMeslehetTheme {
+                    WeatherScreen(
+                        weatherState = WeatherUiState(),
+                        onRefreshWeather = { _, _ -> },
+                        onBack = {},
+                        fields = emptyList(),
+                        climateState = ClimateHistoryUiState(
+                            locationLabel = "Gəncə",
+                            summary = multiYearSummary,
+                            forecast = forecast,
+                        ),
+                        onLoadClimateHistory = { _, _, _, _, _ -> },
+                        language = AppLanguage.AZ,
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(StringsAz.weatherTabClimateHistory).performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag("climate_preset_180m").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("climate_preset_240m").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("climate_preset_360m").performScrollTo().assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("weather_screen_list").performScrollToNode(hasTestTag("climate_forecast_card"))
+        composeTestRule.onNodeWithTag("climate_forecast_card").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("weather_screen_list").performScrollToNode(hasTestTag("climate_forecast_toggle_months"))
+        composeTestRule.onNodeWithTag("climate_forecast_toggle_months").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText(StringsAz.climateForecastShowFirst6Btn).assertIsDisplayed()
+    }
 }
+
 
 
 

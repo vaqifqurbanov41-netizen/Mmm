@@ -124,6 +124,7 @@ import com.example.ui.theme.PhosphorusAmber
 import com.example.ui.theme.PotassiumPlum
 import com.example.ui.theme.ThemePreference
 import com.example.ui.theme.WarningAmber
+import com.example.domain.ClimateForecastEngine
 import com.example.domain.ClimateHistoryUtils
 import com.example.domain.GeoUtils
 import com.example.domain.LatLon
@@ -357,15 +358,26 @@ fun LocalToolsApp(
                 startDate = startDate,
                 endDate = endDate,
                 locationLabel = locationLabel,
+                loadingChunkIndex = 0,
+                loadingTotalChunks = 0,
                 error = null,
             )
             try {
-                val res = weatherService.getHistoricalClimate(
+                val res = OpenMeteoService.fetchHistoricalClimateChunked(
+                    service = weatherService,
                     latitude = lat,
                     longitude = lon,
                     startDate = startDate,
                     endDate = endDate,
+                    onChunkProgress = { idx, total ->
+                        climateState = climateState.copy(
+                            loadingChunkIndex = idx,
+                            loadingTotalChunks = total,
+                        )
+                    },
                 )
+                val summary = ClimateHistoryUtils.summarizeResponse(res)
+                val forecastReport = ClimateForecastEngine.buildForecast(summary)
                 climateState = ClimateHistoryUiState(
                     isLoading = false,
                     locationLabel = locationLabel,
@@ -374,7 +386,10 @@ fun LocalToolsApp(
                     startDate = startDate,
                     endDate = endDate,
                     elevationM = res.elevation,
-                    summary = ClimateHistoryUtils.summarizeResponse(res),
+                    summary = summary,
+                    forecast = forecastReport,
+                    loadingChunkIndex = 0,
+                    loadingTotalChunks = 0,
                     error = null,
                 )
             } catch (e: CancellationException) {
@@ -382,6 +397,8 @@ fun LocalToolsApp(
             } catch (e: Exception) {
                 climateState = climateState.copy(
                     isLoading = false,
+                    loadingChunkIndex = 0,
+                    loadingTotalChunks = 0,
                     error = e.localizedMessage ?: "Climate history error",
                 )
             }
@@ -751,6 +768,7 @@ fun LocalToolsApp(
                         fields = localFields,
                         climateState = climateState,
                         onLoadClimateHistory = ::fetchClimateHistory,
+                        language = language,
                     )
                 }
 

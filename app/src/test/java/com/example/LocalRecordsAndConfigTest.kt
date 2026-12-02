@@ -429,7 +429,10 @@ class LocalRecordsAndConfigTest {
         assertNotNull(com.example.domain.ClimateHistoryUtils.validateDateRange(start2y, end2y))
         val (start10y, end10y) = com.example.domain.ClimateHistoryUtils.defaultDateRange(120)
         assertNotNull(com.example.domain.ClimateHistoryUtils.validateDateRange(start10y, end10y))
-        assertEquals(null, com.example.domain.ClimateHistoryUtils.validateDateRange("2010-01-01", "2026-01-01"))
+        val (start30y, end30y) = com.example.domain.ClimateHistoryUtils.defaultDateRange(360)
+        assertNotNull(com.example.domain.ClimateHistoryUtils.validateDateRange(start30y, end30y))
+        assertNotNull(com.example.domain.ClimateHistoryUtils.validateDateRange("2010-01-01", "2026-01-01"))
+        assertEquals(null, com.example.domain.ClimateHistoryUtils.validateDateRange("1990-01-01", "2026-01-01"))
         assertEquals(null, com.example.domain.ClimateHistoryUtils.validateDateRange("2025-05-01", "2024-05-01"))
         assertEquals(null, com.example.domain.ClimateHistoryUtils.validateDateRange("invalid", end2y))
 

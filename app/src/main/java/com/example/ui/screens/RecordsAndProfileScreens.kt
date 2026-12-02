@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -68,6 +69,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import com.example.data.local.normalizeAndValidateIsoDate
 import com.example.data.model.CustomLink
 import com.example.data.model.FarmField
 import com.example.data.model.FarmerProfile
@@ -90,6 +92,7 @@ import com.example.ui.theme.DangerRed
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.LocalAqroColors
 import com.example.ui.theme.ThemePreference
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -112,6 +115,7 @@ fun FinanceScreen(
     var amountText by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("") }
     var formError by remember { mutableStateOf<String?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<FinanceEntry?>(null) }
 
     var filterTypeIndex by remember { mutableIntStateOf(0) } // 0=all, 1=income, 2=expense
@@ -198,7 +202,15 @@ fun FinanceScreen(
             val target = pendingDelete
             pendingDelete = null
             if (target != null && target.id.isNotBlank()) {
-                scope.launch { onDeleteFinance(target.id) }
+                scope.launch {
+                    try {
+                        onDeleteFinance(target.id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        formError = strings.saveFailedError
+                    }
+                }
             }
         },
         onDismiss = { pendingDelete = null },
@@ -325,7 +337,7 @@ fun FinanceScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 OutlinedTextField(
                     value = date,
-                    onValueChange = { date = it },
+                    onValueChange = { date = it; formError = null },
                     label = { Text(strings.financeDateLabel) },
                     placeholder = { Text("YYYY-MM-DD") },
                     singleLine = true,
@@ -413,22 +425,37 @@ fun FinanceScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 Button(
                     onClick = {
+                        if (isSaving) return@Button
+                        val normalizedDate = normalizeAndValidateIsoDate(date, allowBlank = false)
                         val amt = amountText.replace(",", ".").toDoubleOrNull()
-                        if (amt == null || amt <= 0) {
+                        if (normalizedDate == null) {
+                            formError = strings.invalidDateFormatError
+                        } else if (amt == null || amt <= 0) {
                             formError = strings.invalidInput
                         } else {
                             val type = if (typeIndex == 1) "income" else "expense"
                             val finalCategory = category.ifBlank {
                                 if (type == "income") strings.financeIncome else strings.financeExpense
                             }
+                            isSaving = true
                             scope.launch {
-                                onAddFinance(type, date, fieldName, amt, finalCategory)
-                                amountText = ""
-                                category = ""
-                                formError = null
+                                try {
+                                    onAddFinance(type, normalizedDate, fieldName.trim(), amt, finalCategory.trim())
+                                    date = normalizedDate
+                                    amountText = ""
+                                    category = ""
+                                    formError = null
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    formError = strings.saveFailedError
+                                } finally {
+                                    isSaving = false
+                                }
                             }
                         }
                     },
+                    enabled = !isSaving,
                     modifier = Modifier.fillMaxWidth().testTag("add_finance_btn"),
                 ) {
                     Text(strings.btnAddFinance)
@@ -593,6 +620,7 @@ fun HarvestScreen(
     var qtyText by remember { mutableStateOf("") }
     var priceText by remember { mutableStateOf("") }
     var formError by remember { mutableStateOf<String?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<HarvestEntry?>(null) }
 
     val totalKg = entries.sumOf { it.quantityKg }
@@ -605,7 +633,15 @@ fun HarvestScreen(
             val target = pendingDelete
             pendingDelete = null
             if (target != null && target.id.isNotBlank()) {
-                scope.launch { onDeleteHarvest(target.id) }
+                scope.launch {
+                    try {
+                        onDeleteHarvest(target.id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        formError = strings.saveFailedError
+                    }
+                }
             }
         },
         onDismiss = { pendingDelete = null },
@@ -635,7 +671,7 @@ fun HarvestScreen(
             AqroCard {
                 OutlinedTextField(
                     value = date,
-                    onValueChange = { date = it },
+                    onValueChange = { date = it; formError = null },
                     label = { Text(strings.harvestDateLabel) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -698,19 +734,34 @@ fun HarvestScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 Button(
                     onClick = {
+                        if (isSaving) return@Button
+                        val normalizedDate = normalizeAndValidateIsoDate(date, allowBlank = false)
                         val qty = qtyText.replace(",", ".").toDoubleOrNull()
                         val price = priceText.replace(",", ".").toDoubleOrNull()?.coerceAtLeast(0.0) ?: 0.0
-                        if (crop.isBlank() || qty == null || qty <= 0) {
+                        if (normalizedDate == null) {
+                            formError = strings.invalidDateFormatError
+                        } else if (crop.isBlank() || qty == null || qty <= 0) {
                             formError = strings.fillRequiredFields
                         } else {
+                            isSaving = true
                             scope.launch {
-                                onAddHarvest(date, crop, qty, price)
-                                qtyText = ""
-                                priceText = ""
-                                formError = null
+                                try {
+                                    onAddHarvest(normalizedDate, crop.trim(), qty, price)
+                                    date = normalizedDate
+                                    qtyText = ""
+                                    priceText = ""
+                                    formError = null
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                    formError = strings.saveFailedError
+                                } finally {
+                                    isSaving = false
+                                }
                             }
                         }
                     },
+                    enabled = !isSaving,
                     modifier = Modifier.fillMaxWidth().testTag("add_harvest_btn"),
                 ) {
                     Text(strings.btnAddHarvest)
@@ -767,6 +818,7 @@ fun LinksScreen(
     var linkName by remember { mutableStateOf("") }
     var linkUrl by remember { mutableStateOf("") }
     var formError by remember { mutableStateOf<String?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<CustomLink?>(null) }
 
     val openUrl: (String) -> Unit = { url -> openExternalUrl(context, url) }
@@ -778,7 +830,15 @@ fun LinksScreen(
             val target = pendingDelete
             pendingDelete = null
             if (target != null && target.id.isNotBlank()) {
-                scope.launch { onDeleteCustomLink(target.id) }
+                scope.launch {
+                    try {
+                        onDeleteCustomLink(target.id)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        formError = strings.saveFailedError
+                    }
+                }
             }
         },
         onDismiss = { pendingDelete = null },
@@ -896,17 +956,28 @@ fun LinksScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     Button(
                         onClick = {
+                            if (isSaving) return@Button
                             if (linkName.isBlank() || linkUrl.isBlank()) {
                                 formError = strings.fillRequiredFields
                             } else {
+                                isSaving = true
                                 scope.launch {
-                                    onAddCustomLink(linkName, linkUrl)
-                                    linkName = ""
-                                    linkUrl = ""
-                                    formError = null
+                                    try {
+                                        onAddCustomLink(linkName.trim(), linkUrl.trim())
+                                        linkName = ""
+                                        linkUrl = ""
+                                        formError = null
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        formError = strings.saveFailedError
+                                    } finally {
+                                        isSaving = false
+                                    }
                                 }
                             }
                         },
+                        enabled = !isSaving,
                         modifier = Modifier.fillMaxWidth().testTag("save_custom_link_btn"),
                     ) {
                         Text(strings.btnSaveLink)
@@ -951,6 +1022,10 @@ fun LinksScreen(
     }
 }
 
+fun resolveProfileFullName(savedFullName: String?, accountDisplayName: String?): String =
+    savedFullName?.trim()?.takeIf { it.isNotBlank() }
+        ?: accountDisplayName?.trim().orEmpty()
+
 @Composable
 fun ProfileScreen(
     language: AppLanguage,
@@ -963,6 +1038,7 @@ fun ProfileScreen(
     onBack: () -> Unit,
     isLocalOnly: Boolean = false,
     onOpenFirebaseSetup: (() -> Unit)? = null,
+    accountDisplayName: String? = null,
 ) {
     val strings = LocalStrings.current
     val extra = LocalAqroColors.current
@@ -970,18 +1046,39 @@ fun ProfileScreen(
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
-    var fullName by remember(profile?.fullName) { mutableStateOf(profile?.fullName.orEmpty()) }
-    var phone by remember(profile?.phone) { mutableStateOf(profile?.phone.orEmpty()) }
-    var region by remember(profile?.place) { mutableStateOf(profile?.place.orEmpty()) }
+    val resolvedInitialName = resolveProfileFullName(profile?.fullName, accountDisplayName)
+    var fullName by remember { mutableStateOf(resolvedInitialName) }
+    var phone by remember { mutableStateOf(profile?.phone.orEmpty()) }
+    var region by remember { mutableStateOf(profile?.place.orEmpty()) }
+    var hasEditedName by remember { mutableStateOf(false) }
+    var hasEditedPhone by remember { mutableStateOf(false) }
+    var hasEditedRegion by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
     var savedMsg by remember { mutableStateOf<String?>(null) }
+    var saveErrorMsg by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(profile) {
-        if (profile != null) {
-            if (fullName.isBlank()) fullName = profile.fullName
-            if (phone.isBlank()) phone = profile.phone
-            if (region.isBlank()) region = profile.place
+    LaunchedEffect(profile?.fullName, accountDisplayName) {
+        if (!hasEditedName) {
+            val candidate = resolveProfileFullName(profile?.fullName, accountDisplayName)
+            if (candidate.isNotBlank() && fullName.isBlank()) {
+                fullName = candidate
+            } else if (!profile?.fullName.isNullOrBlank()) {
+                fullName = profile!!.fullName
+            }
         }
     }
+    LaunchedEffect(profile?.phone) {
+        if (!hasEditedPhone && profile != null && phone.isBlank()) {
+            phone = profile.phone
+        }
+    }
+    LaunchedEffect(profile?.place) {
+        if (!hasEditedRegion && profile != null && region.isBlank()) {
+            region = profile.place
+        }
+    }
+
+    val isUsingAccountFallback = !accountDisplayName.isNullOrBlank() && profile?.fullName.isNullOrBlank()
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
@@ -995,68 +1092,131 @@ fun ProfileScreen(
         if (!isLocalOnly) {
             // Personal Profile Form
             item {
-            AqroCard {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Column {
-                        Text(strings.profileInfoTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        if (!userEmail.isNullOrBlank()) {
-                            Text(userEmail, style = MaterialTheme.typography.labelSmall, color = extra.muted)
+                AqroCard {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column {
+                            Text(strings.profileInfoTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            if (!userEmail.isNullOrBlank()) {
+                                Text(userEmail, style = MaterialTheme.typography.labelSmall, color = extra.muted)
+                            }
                         }
                     }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(strings.profileInfoSub, style = MaterialTheme.typography.bodySmall, color = extra.muted)
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedTextField(
-                    value = fullName,
-                    onValueChange = { fullName = it; savedMsg = null },
-                    label = { Text(strings.fullNameLabel) },
-                    placeholder = { Text(strings.fullNameHint) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().testTag("profile_fullname_input"),
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = { phone = it; savedMsg = null },
-                    label = { Text(strings.phoneLabel) },
-                    placeholder = { Text(strings.phoneHint) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = region,
-                    onValueChange = { region = it; savedMsg = null },
-                    label = { Text(strings.regionLabel) },
-                    placeholder = { Text(strings.regionHint) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                if (savedMsg != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(strings.profileInfoSub, style = MaterialTheme.typography.bodySmall, color = extra.muted)
+                    if (isUsingAccountFallback) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = strings.profileAccountPrefilledNote,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.testTag("profile_account_prefill_note"),
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = fullName,
+                        onValueChange = {
+                            fullName = it
+                            hasEditedName = true
+                            savedMsg = null
+                            saveErrorMsg = null
+                        },
+                        label = { Text(strings.fullNameLabel) },
+                        placeholder = { Text(strings.fullNameHint) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("profile_fullname_input"),
+                    )
+                    if (!accountDisplayName.isNullOrBlank() && fullName.trim() != accountDisplayName.trim()) {
+                        Row(
+                            horizontalArrangement = Arrangement.End,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    fullName = accountDisplayName.trim()
+                                    hasEditedName = true
+                                    savedMsg = null
+                                    saveErrorMsg = null
+                                },
+                                modifier = Modifier.testTag("profile_use_account_name_btn"),
+                            ) {
+                                Text(strings.profileUseAccountNameBtn, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    } else {
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                    OutlinedTextField(
+                        value = phone,
+                        onValueChange = {
+                            phone = it
+                            hasEditedPhone = true
+                            savedMsg = null
+                            saveErrorMsg = null
+                        },
+                        label = { Text(strings.phoneLabel) },
+                        placeholder = { Text(strings.phoneHint) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(savedMsg!!, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                }
-                Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = region,
+                        onValueChange = {
+                            region = it
+                            hasEditedRegion = true
+                            savedMsg = null
+                            saveErrorMsg = null
+                        },
+                        label = { Text(strings.regionLabel) },
+                        placeholder = { Text(strings.regionHint) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (saveErrorMsg != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        DangerBannerBox(text = saveErrorMsg!!)
+                    }
+                    if (savedMsg != null) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(savedMsg!!, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
                     Button(
                         onClick = {
+                            if (isSaving) return@Button
                             scope.launch {
-                                onSaveProfile(fullName, phone, region)
-                                val firstName = fullName.trim().split(" ").firstOrNull().orEmpty()
-                                savedMsg = if (firstName.isNotBlank()) {
-                                    String.format(language.locale, strings.profileSavedNamed, firstName)
-                                } else {
-                                    strings.profileSavedGeneric
+                                isSaving = true
+                                saveErrorMsg = null
+                                savedMsg = null
+                                try {
+                                    onSaveProfile(fullName, phone, region)
+                                    val firstName = fullName.trim().split(Regex("\\s+")).firstOrNull().orEmpty()
+                                    savedMsg = if (firstName.isNotBlank()) {
+                                        String.format(language.locale, strings.profileSavedNamed, firstName)
+                                    } else {
+                                        strings.profileSavedGeneric
+                                    }
+                                } catch (e: Exception) {
+                                    saveErrorMsg = e.localizedMessage?.takeIf { it.isNotBlank() } ?: strings.profileSaveError
+                                } finally {
+                                    isSaving = false
                                 }
                             }
                         },
+                        enabled = !isSaving,
                         modifier = Modifier.fillMaxWidth().testTag("save_profile_btn"),
                     ) {
-                        Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.size(6.dp))
-                        Text(strings.btnSaveProfile)
+                        if (isSaving) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.size(6.dp))
+                            Text(strings.btnSaveProfile)
+                        }
                     }
                 }
             }

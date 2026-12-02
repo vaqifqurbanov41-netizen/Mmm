@@ -26,6 +26,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.auth.auth
+import com.google.firebase.auth.userProfileChangeRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val AUTH_TAG = "Auth"
 
@@ -135,6 +137,36 @@ fun signInWithGoogleWebBrowser(
     }
 }
 
+private fun resolveGoogleCredentialName(googleCred: GoogleIdTokenCredential): String {
+    val direct = googleCred.displayName?.trim()?.takeIf { it.isNotBlank() }
+    if (direct != null) return direct
+    return listOfNotNull(
+        googleCred.givenName?.trim()?.takeIf { it.isNotBlank() },
+        googleCred.familyName?.trim()?.takeIf { it.isNotBlank() },
+    ).joinToString(" ").trim()
+}
+
+private suspend fun syncDisplayNameIfMissing(googleCred: GoogleIdTokenCredential) {
+    val user = Firebase.auth.currentUser ?: return
+    if (!user.displayName.isNullOrBlank()) return
+    val accountName = resolveGoogleCredentialName(googleCred)
+    if (accountName.isBlank()) return
+    runCatching {
+        withTimeoutOrNull(3500L) {
+            user.updateProfile(
+                userProfileChangeRequest {
+                    displayName = accountName
+                }
+            ).await()
+            withTimeoutOrNull(1500L) {
+                user.reload().await()
+            }
+        }
+    }.onFailure { e ->
+        Log.w(AUTH_TAG, "Non-fatal: could not update displayName on FirebaseUser: ${e.message}")
+    }
+}
+
 fun attemptAutoSignIn(
     context: Context,
     credentialManager: CredentialManager,
@@ -172,9 +204,10 @@ fun attemptAutoSignIn(
             val result = credentialManager.getCredential(activityContext, request)
             val credential = result.credential
             if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-                val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                val authCredential = GoogleAuthProvider.getCredential(googleIdToken, null)
+                val googleCred = GoogleIdTokenCredential.createFrom(credential.data)
+                val authCredential = GoogleAuthProvider.getCredential(googleCred.idToken, null)
                 Firebase.auth.signInWithCredential(authCredential).await()
+                syncDisplayNameIfMissing(googleCred)
                 onAuthSuccess()
             } else {
                 onUnauthenticated()
@@ -193,9 +226,10 @@ private suspend fun signInWithRequest(
     val result = credentialManager.getCredential(activityContext, request)
     val credential = result.credential
     return if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
-        val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-        val authCredential = GoogleAuthProvider.getCredential(googleIdToken, null)
+        val googleCred = GoogleIdTokenCredential.createFrom(credential.data)
+        val authCredential = GoogleAuthProvider.getCredential(googleCred.idToken, null)
         Firebase.auth.signInWithCredential(authCredential).await()
+        syncDisplayNameIfMissing(googleCred)
         Result.success(Unit)
     } else {
         Result.failure(IllegalStateException("Unexpected credential type: ${credential.type}"))

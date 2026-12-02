@@ -119,9 +119,9 @@ fun TemperatureAnalyticsCard(
             ClimateLineChart(
                 labels = labels,
                 seriesList = listOf(
-                    ChartSeries("Maks", maxSeries, Color(0xFFEF4444)),
-                    ChartSeries("Orta", meanSeries, Color(0xFFF59E0B)),
-                    ChartSeries("Min", minSeries, Color(0xFF3B82F6)),
+                    ChartSeries(strings.climateLegendMax, maxSeries, Color(0xFFEF4444)),
+                    ChartSeries(strings.climateLegendAvg, meanSeries, Color(0xFFF59E0B)),
+                    ChartSeries(strings.climateLegendMin, minSeries, Color(0xFF3B82F6)),
                 ),
                 unit = "°C",
                 referenceZero = true,
@@ -183,10 +183,10 @@ fun PrecipHumidityAnalyticsCard(
             BarPlusLineChart(
                 labels = labels,
                 bars = precipBars,
-                barLabel = "Yağıntı (mm)",
+                barLabel = strings.climateLegendPrecip,
                 barColor = Color(0xFF0284C7),
                 line = humidityLine,
-                lineLabel = "Rütubət (%)",
+                lineLabel = strings.climateLegendHumidity,
                 lineColor = Color(0xFF0D9488),
                 lineFixedMax = 100.0,
                 mutedColor = extra.muted,
@@ -264,8 +264,8 @@ fun WindRegimeAnalyticsCard(
             ClimateLineChart(
                 labels = labels,
                 seriesList = listOf(
-                    ChartSeries("Qasırğa (${strings.weatherWindUnit})", gustMax, PotassiumPlum),
-                    ChartSeries("Orta (${strings.weatherWindUnit})", windAvg, Color(0xFF0D9488)),
+                    ChartSeries("${strings.climateLegendGust} (${strings.weatherWindUnit})", gustMax, PotassiumPlum),
+                    ChartSeries("${strings.climateLegendWindAvg} (${strings.weatherWindUnit})", windAvg, Color(0xFF0D9488)),
                 ),
                 unit = " ${strings.weatherWindUnit}",
                 referenceZero = false,
@@ -312,13 +312,13 @@ fun SolarCloudAnalyticsCard(
             MetricMiniBox(
                 label = strings.climateSolarAvgLabel,
                 value = "${formatNumber(summary.avgRadiationMjM2, 1)} MJ/m²",
-                sub = "${summary.daysCount} d",
+                sub = "${summary.daysCount} ${strings.dayShortUnit}",
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             MetricMiniBox(
                 label = strings.climateSunshineCloudLabel,
                 value = "${summary.totalSunshineHours.roundToInt()} h / ${summary.avgCloudCoverPct.roundToInt()}%",
-                sub = "Buludluq: ${summary.avgCloudCoverPct.roundToInt()}%",
+                sub = "${strings.climateLegendCloud}: ${summary.avgCloudCoverPct.roundToInt()}%",
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
@@ -327,10 +327,10 @@ fun SolarCloudAnalyticsCard(
             BarPlusLineChart(
                 labels = labels,
                 bars = radiation,
-                barLabel = "Radiasiya (MJ/m²)",
+                barLabel = strings.climateLegendRadiation,
                 barColor = PhosphorusAmber,
                 line = cloudCover,
-                lineLabel = "Buludluq (%)",
+                lineLabel = strings.climateLegendCloud,
                 lineColor = Color(0xFF64748B),
                 lineFixedMax = 100.0,
                 mutedColor = extra.muted,
@@ -395,7 +395,7 @@ fun PressureEt0AnalyticsCard(
                 barLabel = "ET0 (mm)",
                 barColor = EmeraldPrimary,
                 line = pressureLine,
-                lineLabel = "Təzyiq (hPa)",
+                lineLabel = strings.climateLegendPressure,
                 lineColor = Color(0xFF6366F1),
                 lineFixedMax = null,
                 mutedColor = extra.muted,
@@ -435,7 +435,7 @@ fun ExtremeWeatherAnalyticsCard(summary: ClimateHistorySummary) {
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-                        Text("$count d", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = color)
+                        Text("$count ${strings.dayShortUnit}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = color)
                     }
                     Box(
                         modifier = Modifier

@@ -22,7 +22,6 @@ class EquipmentReminderReceiver : BroadcastReceiver() {
             notificationId = notificationId,
             channelName = channelName,
         )
-        EquipmentReminderManager.playNotificationChime(context)
     }
 
     companion object {

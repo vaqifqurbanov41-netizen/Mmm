@@ -52,12 +52,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.auth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,6 +106,7 @@ fun AuthScreen(
     onSelectLanguage: (AppLanguage) -> Unit,
     onAuthSuccess: () -> Unit,
     onContinueLocalMode: () -> Unit = {},
+    onFirebaseConfigChanged: () -> Unit = {},
 ) {
     val strings = LocalStrings.current
     val extra = LocalAqroColors.current
@@ -124,6 +132,7 @@ fun AuthScreen(
             configureAppCheck(context, null)
             hasRuntimeConfig = hasRuntimeFirebaseOverride(context)
             activeProjectId = getActiveFirebaseProjectId(context) ?: projectId
+            onFirebaseConfigChanged()
             if (diag != null && !diag.hasMatchingSha1) {
                 configNotice = null
                 errorMessage = String.format(
@@ -187,19 +196,42 @@ fun AuthScreen(
         )
     }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val checkAuthOnScreen: () -> Unit = {
+        val alreadySignedIn = runCatching {
+            FirebaseApp.getApps(context).isNotEmpty() && Firebase.auth.currentUser != null
+        }.getOrDefault(false)
+        if (alreadySignedIn) {
+            isLoading = false
+            onAuthSuccess()
+        } else {
+            consumePendingWebSignInResult(
+                context = context,
+                onAuthSuccess = {
+                    isLoading = false
+                    onAuthSuccess()
+                },
+                onAuthError = { msg ->
+                    isLoading = false
+                    errorMessage = msg
+                    showTroubleshoot = true
+                },
+            )
+        }
+    }
+
     LaunchedEffect(Unit) {
-        consumePendingWebSignInResult(
-            context = context,
-            onAuthSuccess = {
-                isLoading = false
-                onAuthSuccess()
-            },
-            onAuthError = { msg ->
-                isLoading = false
-                errorMessage = msg
-                showTroubleshoot = true
-            },
-        )
+        checkAuthOnScreen()
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                checkAuthOnScreen()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val updateJsonLauncher = rememberLauncherForActivityResult(
@@ -609,6 +641,7 @@ fun AuthScreen(
                                     hasRuntimeConfig = false
                                     ensureFirebaseInitialized(context)
                                     activeProjectId = getActiveFirebaseProjectId(context)
+                                    onFirebaseConfigChanged()
                                     errorMessage = null
                                     configNotice = strings.firebaseConfigResetMsg
                                 },

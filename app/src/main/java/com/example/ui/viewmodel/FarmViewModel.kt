@@ -22,6 +22,8 @@ import com.example.data.remote.OpenMeteoResponse
 import com.example.data.remote.OpenMeteoService
 import com.example.data.repository.FarmRepository
 import com.example.domain.BackupManager
+import com.example.domain.ClimateForecastEngine
+import com.example.domain.ClimateForecastReport
 import com.example.domain.ClimateHistorySummary
 import com.example.domain.ClimateHistoryUtils
 import com.example.domain.DocCoordTarget
@@ -99,6 +101,9 @@ data class ClimateHistoryUiState(
     val endDate: String = ClimateHistoryUtils.defaultDateRange(24).second,
     val elevationM: Double? = null,
     val summary: ClimateHistorySummary? = null,
+    val forecast: ClimateForecastReport? = null,
+    val loadingChunkIndex: Int = 0,
+    val loadingTotalChunks: Int = 0,
     val error: String? = null,
 )
 
@@ -137,6 +142,7 @@ class FarmViewModel(
     private val weatherService: OpenMeteoService,
     private val aiRepository: AiRepository,
     val currentUserId: String,
+    private val accountDisplayName: String? = null,
 ) : ViewModel() {
 
     private val _firestoreError = MutableStateFlow<String?>(null)
@@ -263,6 +269,11 @@ class FarmViewModel(
     private val hazardForecastCache = ConcurrentHashMap<String, Pair<Long, OpenMeteoResponse>>()
 
     init {
+        if (!accountDisplayName.isNullOrBlank()) {
+            viewModelScope.launch {
+                repository.seedProfileNameIfMissing(accountDisplayName)
+            }
+        }
         viewModelScope.launch {
             preferencesStore.coordinatesFlow.collect { (lat, lon) ->
                 if (_weatherState.value.response == null && !_weatherState.value.isLoading) {
@@ -374,16 +385,26 @@ class FarmViewModel(
                 startDate = startDate,
                 endDate = endDate,
                 locationLabel = locationLabel,
+                loadingChunkIndex = 0,
+                loadingTotalChunks = 0,
                 error = null,
             )
             try {
-                val res = weatherService.getHistoricalClimate(
+                val res = OpenMeteoService.fetchHistoricalClimateChunked(
+                    service = weatherService,
                     latitude = lat,
                     longitude = lon,
                     startDate = startDate,
                     endDate = endDate,
+                    onChunkProgress = { idx, total ->
+                        _climateHistoryState.value = _climateHistoryState.value.copy(
+                            loadingChunkIndex = idx,
+                            loadingTotalChunks = total,
+                        )
+                    },
                 )
                 val summary = ClimateHistoryUtils.summarizeResponse(res)
+                val forecastReport = ClimateForecastEngine.buildForecast(summary)
                 _climateHistoryState.value = ClimateHistoryUiState(
                     isLoading = false,
                     locationLabel = locationLabel,
@@ -393,6 +414,9 @@ class FarmViewModel(
                     endDate = endDate,
                     elevationM = res.elevation,
                     summary = summary,
+                    forecast = forecastReport,
+                    loadingChunkIndex = 0,
+                    loadingTotalChunks = 0,
                     error = null,
                 )
             } catch (e: CancellationException) {
@@ -401,6 +425,8 @@ class FarmViewModel(
                 Log.w(TAG, "Historical climate fetch failed", e)
                 _climateHistoryState.value = _climateHistoryState.value.copy(
                     isLoading = false,
+                    loadingChunkIndex = 0,
+                    loadingTotalChunks = 0,
                     error = e.localizedMessage ?: "Climate history error",
                 )
             }

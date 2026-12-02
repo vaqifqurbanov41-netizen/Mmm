@@ -305,9 +305,13 @@ interface AppStrings {
     val climatePreset2y: String
     val climatePreset5y: String
     val climatePreset10y: String
+    val climatePreset15y: String
+    val climatePreset20y: String
+    val climatePreset30y: String
     val climateStartDateLabel: String
     val climateEndDateLabel: String
     val climateLoadBtn: String
+    val climateLoadingChunkFormat: String
     val climateInvalidRangeError: String
     val climateAvgTempLabel: String
     val climateTotalPrecipLabel: String
@@ -351,6 +355,59 @@ interface AppStrings {
     val climateExtremeWindLabel: String
     val climateExtremeStormLabel: String
     val climateNoExtremesLabel: String
+    val dayShortUnit: String
+    val climateLegendMax: String
+    val climateLegendAvg: String
+    val climateLegendMin: String
+    val climateLegendPrecip: String
+    val climateLegendHumidity: String
+    val climateLegendGust: String
+    val climateLegendWindAvg: String
+    val climateLegendRadiation: String
+    val climateLegendCloud: String
+    val climateLegendPressure: String
+
+    // Multi-year Climate Forecast
+    val climateForecastTitle: String
+    val climateForecastSubtitleFormat: String
+    val climateForecastConfidenceLow: String
+    val climateForecastConfidenceModerate: String
+    val climateForecastConfidenceHigh: String
+    val climateForecastConfidenceWmo: String
+    val climateForecastNeedLongerPrompt: String
+    val climateForecastQuick10yBtn: String
+    val climateForecastQuick20yBtn: String
+    val climateForecastTempTrendLabel: String
+    val climateForecastPrecipTrendLabel: String
+    val climateForecastWaterTrendLabel: String
+    val climateForecastPerDecadeUnit: String
+    val climateForecastProjTempLabel: String
+    val climateForecastProjPrecipLabel: String
+    val climateForecastIrrigationNeedLabel: String
+    val climateForecastGddLabel: String
+    val climateForecastFrostFreeDaysLabel: String
+    val climateForecastSeasonalRiskTitle: String
+    val climateForecastRiskSpringFrost: String
+    val climateForecastRiskSummerHeat: String
+    val climateForecastRiskAutumnRain: String
+    val climateForecastRiskWinterFreeze: String
+    val climateForecastRiskWind: String
+    val climateForecastNext12MonthsTitle: String
+    val climateForecastShowAll12Btn: String
+    val climateForecastShowFirst6Btn: String
+    val climateForecastAdvisoriesTitle: String
+    val climateAdvWarming: String
+    val climateAdvDrying: String
+    val climateAdvIrrigation: String
+    val climateAdvSpringFrost: String
+    val climateAdvSummerHeat: String
+    val climateAdvAutumnRain: String
+    val climateAdvWind: String
+    val climateAdvSurplus: String
+    val climateRiskLow: String
+    val climateRiskModerate: String
+    val climateRiskHigh: String
+    val climateMonthShortNames: List<String>
 
     // AI Agronomist & Plant Scanner
     val aiTitle: String
@@ -604,6 +661,9 @@ interface AppStrings {
     val btnSaveProfile: String
     val profileSavedNamed: String
     val profileSavedGeneric: String
+    val profileAccountPrefilledNote: String
+    val profileUseAccountNameBtn: String
+    val profileSaveError: String
     val hotlineTitle: String
     val hotlineSub: String
     val hotlineBtn: String
@@ -778,6 +838,13 @@ interface AppStrings {
     val aiDefaultPhotoPrompt: String
     val insuranceBranchesCardTitle: String
     val insuranceBranchesCardSub: String
+    val pestCropSelectTapHint: String
+    val pestCropPickerTitle: String
+    val pestCropSearchPlaceholder: String
+    val pestCropEmptySearch: String
+    val pestCropCountBadgeFormat: String
+    val invalidDateFormatError: String
+    val saveFailedError: String
 }
 
 val LocalStrings = staticCompositionLocalOf<AppStrings> {

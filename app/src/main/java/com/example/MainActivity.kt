@@ -13,19 +13,29 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,8 +45,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -59,9 +73,9 @@ import com.example.i18n.StringsAz
 import com.example.i18n.StringsEn
 import com.example.i18n.StringsRu
 import com.example.notifications.EquipmentReminderManager
-import com.example.ui.auth.authStateFlow
 import com.example.ui.components.AqroBottomBar
 import com.example.ui.components.AqroTopHeader
+import com.example.ui.components.DangerBannerBox
 import com.example.ui.components.NotificationsDialog
 import com.example.ui.components.formatNumber
 import com.example.ui.navigation.NavRoutes
@@ -191,17 +205,47 @@ fun AqroRootApp(
                     },
                 )
             } else {
-                val auth = remember(authOverride) { authOverride ?: Firebase.auth }
-                val currentUser by auth.authStateFlow()
-                    .collectAsStateWithLifecycle(initialValue = auth.currentUser)
+                var firebaseInstanceKey by remember { mutableIntStateOf(0) }
+                val activeAuth = remember(authOverride, firebaseInstanceKey) {
+                    authOverride ?: Firebase.auth
+                }
+                var currentUser by remember(activeAuth) { mutableStateOf(activeAuth.currentUser) }
+                val lifecycleOwner = LocalLifecycleOwner.current
+
+                LaunchedEffect(activeAuth) {
+                    currentUser = activeAuth.currentUser
+                }
+
+                DisposableEffect(activeAuth, lifecycleOwner) {
+                    val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
+                        currentUser = firebaseAuth.currentUser
+                    }
+                    val tokenListener = FirebaseAuth.IdTokenListener { firebaseAuth ->
+                        currentUser = firebaseAuth.currentUser
+                    }
+                    val lifecycleObserver = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_START || event == Lifecycle.Event.ON_RESUME) {
+                            currentUser = activeAuth.currentUser
+                        }
+                    }
+                    activeAuth.addAuthStateListener(authListener)
+                    activeAuth.addIdTokenListener(tokenListener)
+                    lifecycleOwner.lifecycle.addObserver(lifecycleObserver)
+                    onDispose {
+                        activeAuth.removeAuthStateListener(authListener)
+                        activeAuth.removeIdTokenListener(tokenListener)
+                        lifecycleOwner.lifecycle.removeObserver(lifecycleObserver)
+                    }
+                }
 
                 val user = currentUser
                 if (user == null) {
                     AuthScreen(
                         currentLanguage = language,
                         onSelectLanguage = settingsViewModel::setLanguage,
-                        onAuthSuccess = {},
+                        onAuthSuccess = { currentUser = activeAuth.currentUser },
                         onContinueLocalMode = { continueInLocalMode = true },
+                        onFirebaseConfigChanged = { firebaseInstanceKey++ },
                     )
                 } else {
                     key(user.uid) {
@@ -255,6 +299,7 @@ private fun AuthenticatedMainApp(
                     weatherService = OpenMeteoService.create(),
                     aiRepository = FirebaseAiRepository(),
                     currentUserId = currentUserId,
+                    accountDisplayName = userDisplayName,
                 )
             }
         }
@@ -288,6 +333,7 @@ private fun AuthenticatedMainApp(
     val scannerResult by viewModel.scannerResult.collectAsStateWithLifecycle()
     val isScannerLoading by viewModel.isScannerLoading.collectAsStateWithLifecycle()
     val scannerError by viewModel.scannerError.collectAsStateWithLifecycle()
+    val firestoreError by viewModel.firestoreError.collectAsStateWithLifecycle()
     val equipmentReminderDays by viewModel.equipmentReminderDays.collectAsStateWithLifecycle()
     val preferencesStore = remember(context) { PreferencesStore(context.applicationContext) }
     val seenNotifSignature by preferencesStore.seenNotifSignatureFlow.collectAsStateWithLifecycle(initialValue = "")
@@ -427,13 +473,38 @@ private fun AuthenticatedMainApp(
                 .padding(innerPadding)
                 .imePadding(),
         ) {
-            NavHost(
-                navController = navController,
-                startDestination = NavRoutes.HOME,
+            Column(
                 modifier = Modifier
                     .widthIn(max = 840.dp)
                     .fillMaxSize(),
             ) {
+                if (!firestoreError.isNullOrBlank()) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 6.dp)
+                            .testTag("firestore_error_banner"),
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) {
+                            DangerBannerBox(text = firestoreError.orEmpty())
+                        }
+                        IconButton(
+                            onClick = viewModel::clearFirestoreError,
+                            modifier = Modifier.testTag("dismiss_firestore_error_btn"),
+                        ) {
+                            Icon(Icons.Filled.Close, contentDescription = strings.cancel)
+                        }
+                    }
+                }
+                NavHost(
+                    navController = navController,
+                    startDestination = NavRoutes.HOME,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                ) {
                 composable(NavRoutes.HOME) {
                     HomeScreen(
                         fields = fields,
@@ -494,6 +565,7 @@ private fun AuthenticatedMainApp(
                         fields = fields,
                         climateState = climateHistoryState,
                         onLoadClimateHistory = viewModel::loadClimateHistory,
+                        language = language,
                     )
                 }
 
@@ -661,12 +733,14 @@ private fun AuthenticatedMainApp(
                         themePreference = themePreference,
                         profile = profile,
                         userEmail = userEmail,
+                        accountDisplayName = userDisplayName,
                         onSelectLanguage = onSelectLanguage,
                         onSelectTheme = onSelectTheme,
                         onSaveProfile = viewModel::saveProfile,
                         onBack = { navController.popBackStack() },
                     )
                 }
+            }
             }
         }
     }

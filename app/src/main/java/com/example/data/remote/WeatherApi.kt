@@ -8,6 +8,9 @@ import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Query
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 data class OpenMeteoResponse(
@@ -78,11 +81,13 @@ interface OpenMeteoService {
     ): HistoricalClimateResponse
 
     companion object {
+        private const val CHUNK_MAX_DAYS = 1800
+
         fun create(): OpenMeteoService {
             val client = OkHttpClient.Builder()
-                .connectTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(45, TimeUnit.SECONDS)
-                .callTimeout(60, TimeUnit.SECONDS)
+                .connectTimeout(25, TimeUnit.SECONDS)
+                .readTimeout(60, TimeUnit.SECONDS)
+                .callTimeout(90, TimeUnit.SECONDS)
                 .build()
             val moshi = Moshi.Builder()
                 .add(KotlinJsonAdapterFactory())
@@ -93,6 +98,140 @@ interface OpenMeteoService {
                 .addConverterFactory(MoshiConverterFactory.create(moshi))
                 .build()
                 .create(OpenMeteoService::class.java)
+        }
+
+        fun splitDateRangeChunks(
+            startDate: String,
+            endDate: String,
+            maxChunkDays: Int = CHUNK_MAX_DAYS,
+        ): List<Pair<String, String>> {
+            val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
+            val start = runCatching { fmt.parse(startDate.trim()) }.getOrNull() ?: return listOf(startDate to endDate)
+            val end = runCatching { fmt.parse(endDate.trim()) }.getOrNull() ?: return listOf(startDate to endDate)
+            if (start.after(end)) return emptyList()
+            val safeChunkDays = maxChunkDays.coerceAtLeast(30)
+
+            val chunks = mutableListOf<Pair<String, String>>()
+            val cursor = Calendar.getInstance().apply { time = start }
+            val endCal = Calendar.getInstance().apply { time = end }
+            while (!cursor.after(endCal)) {
+                val chunkStart = fmt.format(cursor.time)
+                val chunkEndCal = (cursor.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, safeChunkDays - 1) }
+                if (chunkEndCal.after(endCal)) {
+                    chunkEndCal.time = endCal.time
+                }
+                val chunkEnd = fmt.format(chunkEndCal.time)
+                chunks.add(chunkStart to chunkEnd)
+                cursor.time = chunkEndCal.time
+                cursor.add(Calendar.DAY_OF_YEAR, 1)
+            }
+            return chunks
+        }
+
+        fun mergeHistoricalResponses(responses: List<HistoricalClimateResponse>): HistoricalClimateResponse {
+            if (responses.isEmpty()) return HistoricalClimateResponse()
+            if (responses.size == 1) return responses.first()
+            val first = responses.first()
+            val seenDates = HashSet<String>()
+            val time = mutableListOf<String>()
+            val tempMax = mutableListOf<Double?>()
+            val tempMin = mutableListOf<Double?>()
+            val tempMean = mutableListOf<Double?>()
+            val precip = mutableListOf<Double?>()
+            val et0 = mutableListOf<Double?>()
+            val windMax = mutableListOf<Double?>()
+            val radiation = mutableListOf<Double?>()
+            val humidity = mutableListOf<Double?>()
+            val rain = mutableListOf<Double?>()
+            val snow = mutableListOf<Double?>()
+            val gusts = mutableListOf<Double?>()
+            val windDir = mutableListOf<Double?>()
+            val sunshine = mutableListOf<Double?>()
+            val cloud = mutableListOf<Double?>()
+            val pressure = mutableListOf<Double?>()
+            val weatherCode = mutableListOf<Int?>()
+
+            responses.forEach { resp ->
+                val d = resp.daily ?: return@forEach
+                d.time.forEachIndexed { idx, date ->
+                    if (seenDates.add(date)) {
+                        time.add(date)
+                        tempMax.add(d.tempMax.getOrNull(idx))
+                        tempMin.add(d.tempMin.getOrNull(idx))
+                        tempMean.add(d.tempMean.getOrNull(idx))
+                        precip.add(d.precipitationSum.getOrNull(idx))
+                        et0.add(d.et0Sum.getOrNull(idx))
+                        windMax.add(d.windMax.getOrNull(idx))
+                        radiation.add(d.radiationSum.getOrNull(idx))
+                        humidity.add(d.humidityMean.getOrNull(idx))
+                        rain.add(d.rainSum.getOrNull(idx))
+                        snow.add(d.snowfallSum.getOrNull(idx))
+                        gusts.add(d.windGustsMax.getOrNull(idx))
+                        windDir.add(d.windDirectionDominant.getOrNull(idx))
+                        sunshine.add(d.sunshineDuration.getOrNull(idx))
+                        cloud.add(d.cloudCoverMean.getOrNull(idx))
+                        pressure.add(d.pressureMslMean.getOrNull(idx))
+                        weatherCode.add(d.weatherCode.getOrNull(idx))
+                    }
+                }
+            }
+            return HistoricalClimateResponse(
+                latitude = first.latitude,
+                longitude = first.longitude,
+                elevation = first.elevation ?: responses.firstNotNullOfOrNull { it.elevation },
+                daily = HistoricalDailyDto(
+                    time = time,
+                    tempMax = tempMax,
+                    tempMin = tempMin,
+                    tempMean = tempMean,
+                    precipitationSum = precip,
+                    et0Sum = et0,
+                    windMax = windMax,
+                    radiationSum = radiation,
+                    humidityMean = humidity,
+                    rainSum = rain,
+                    snowfallSum = snow,
+                    windGustsMax = gusts,
+                    windDirectionDominant = windDir,
+                    sunshineDuration = sunshine,
+                    cloudCoverMean = cloud,
+                    pressureMslMean = pressure,
+                    weatherCode = weatherCode,
+                ),
+            )
+        }
+
+        suspend fun fetchHistoricalClimateChunked(
+            service: OpenMeteoService,
+            latitude: Double,
+            longitude: Double,
+            startDate: String,
+            endDate: String,
+            onChunkProgress: ((Int, Int) -> Unit)? = null,
+        ): HistoricalClimateResponse {
+            val chunks = splitDateRangeChunks(startDate, endDate)
+            if (chunks.size <= 1) {
+                onChunkProgress?.invoke(1, 1)
+                return service.getHistoricalClimate(
+                    latitude = latitude,
+                    longitude = longitude,
+                    startDate = startDate,
+                    endDate = endDate,
+                )
+            }
+            val responses = mutableListOf<HistoricalClimateResponse>()
+            chunks.forEachIndexed { idx, (cStart, cEnd) ->
+                onChunkProgress?.invoke(idx + 1, chunks.size)
+                responses.add(
+                    service.getHistoricalClimate(
+                        latitude = latitude,
+                        longitude = longitude,
+                        startDate = cStart,
+                        endDate = cEnd,
+                    )
+                )
+            }
+            return mergeHistoricalResponses(responses)
         }
     }
 }

@@ -46,6 +46,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.i18n.AppLanguage
 import com.example.i18n.LocalStrings
 import androidx.compose.runtime.mutableIntStateOf
 import com.example.data.model.FarmField
@@ -67,6 +68,7 @@ fun WeatherScreen(
     fields: List<FarmField> = emptyList(),
     climateState: ClimateHistoryUiState = ClimateHistoryUiState(),
     onLoadClimateHistory: (Double, Double, String, String, String) -> Unit = { _, _, _, _, _ -> },
+    language: AppLanguage = AppLanguage.AZ,
 ) {
     val strings = LocalStrings.current
     val extra = LocalAqroColors.current
@@ -120,6 +122,7 @@ fun WeatherScreen(
                 onLoadClimateHistory = onLoadClimateHistory,
                 monthlyTitle = strings.climateMonthlyTitle,
                 windUnit = strings.weatherWindUnit,
+                language = language,
             )
         } else {
             item {
