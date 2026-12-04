@@ -499,4 +499,133 @@ class QuizParserAndEngineTest {
         writeAscii("trailer\n<< /Size ${offsets.size} /Root 1 0 R >>\nstartxref\n$xrefOffset\n%%EOF\n")
         return out.toByteArray()
     }
+
+    @Test
+    fun visualLogicPdfParsesAllThirtyQuestionsAndIdentifiesVisualRegionsOnlyForDiagrams() {
+        val sampleFile = listOf(
+            java.io.File("public/assets/aistudio/DOC-20261204-WA0000_325158fb.pdf"),
+            java.io.File("../public/assets/aistudio/DOC-20261204-WA0000_325158fb.pdf"),
+        ).firstOrNull { it.exists() } ?: return
+
+        val parsed = sampleFile.inputStream().use {
+            QuizDocumentParser.extractAndParsePdf(null, it, "Sınaq 1 (BB)", AnswerRule.AUTO)
+        }.getOrThrow()
+
+        assertEquals((1..30).toList(), parsed.questions.map { it.questionNumber })
+        assertTrue(parsed.questions.none { it.questionText.contains("Orxan", ignoreCase = true) })
+        assertTrue(parsed.questions.none { it.allOptions.any { opt -> opt.contains("Orxan", ignoreCase = true) } })
+
+        val byNum = parsed.questions.associateBy { it.questionNumber }
+
+        val q1 = byNum.getValue(1)
+        assertTrue(q1.questionText.contains("pilot- təyyarə"))
+        assertEquals(
+            listOf("həkim-dərman", "məktəb-direktor", "drijor-orkestr", "aktyor-səhnə", "gəmi-kapitan"),
+            q1.allOptions,
+        )
+
+        val q2 = byNum.getValue(2)
+        assertTrue(q2.questionText.contains("5 ● 8=20"))
+        assertEquals(listOf("45", "30", "41", "39", "43"), q2.allOptions)
+
+        assertEquals(listOf("AA", "CAC", "CB", "CC", "CA"), byNum.getValue(3).allOptions)
+        assertEquals("tikab", byNum.getValue(6).allOptions[4])
+        assertEquals(listOf("89", "90", "95", "77", "94"), byNum.getValue(14).allOptions)
+        assertEquals(
+            listOf("söz, zəhmət", "zəhmət, saz", "söz, hörmət", "zəhmət, hörmət", "kəlam,söz"),
+            byNum.getValue(16).allOptions,
+        )
+        assertEquals("ACBBB", byNum.getValue(20).allOptions[4])
+        assertEquals("qri", byNum.getValue(23).allOptions[4])
+        assertEquals(listOf("Avropa", "Amerika", "Çin", "Afrika", "Asiya"), byNum.getValue(25).allOptions)
+        assertEquals(listOf("94", "79", "67", "58", "48"), byNum.getValue(27).allOptions)
+
+        val q28 = byNum.getValue(28)
+        assertEquals(QuizEngine.VISUAL_PLACEHOLDER_OPTIONS, q28.allOptions)
+        assertFalse(q28.hasConfirmedKey)
+        assertTrue(q28.visualRegion != null && q28.visualRegion!!.hasRasterImage)
+
+        assertEquals(listOf("49; 9", "36; 4", "121; 13", "64; 10", "169;13"), byNum.getValue(29).allOptions)
+        assertEquals(listOf("19", "27", "29", "49", "59"), byNum.getValue(30).allOptions)
+
+        val visualNums = listOf(3, 7, 8, 11, 12, 15, 17, 19, 20, 21, 24, 28)
+        for (num in visualNums) {
+            assertTrue("Expected visualRegion on Q$num", byNum.getValue(num).visualRegion != null)
+        }
+
+        val textOnlyNums = listOf(1, 2, 4, 5, 6, 9, 10, 13, 14, 16, 22, 23, 25, 26, 27, 29, 30)
+        for (num in textOnlyNums) {
+            assertTrue(
+                "Expected NO visualRegion on text-only Q$num, got ${byNum.getValue(num).visualRegion}",
+                byNum.getValue(num).visualRegion == null,
+            )
+        }
+    }
+
+    @Test
+    fun sampleTwoColumnMathPdfHasZeroFalseVisualRegionsWithExtractAndParsePdf() {
+        val sampleFile = listOf(
+            java.io.File("public/assets/aistudio/iv-riyaziyyat_1aab370b.pdf"),
+            java.io.File("../public/assets/aistudio/iv-riyaziyyat_1aab370b.pdf"),
+        ).firstOrNull { it.exists() } ?: return
+
+        val parsed = sampleFile.inputStream().use {
+            QuizDocumentParser.extractAndParsePdf(null, it, "IV Riyaziyyat", AnswerRule.AUTO)
+        }.getOrThrow()
+
+        assertEquals(42, parsed.questions.size)
+        val q12 = parsed.questions.first { it.questionNumber == 12 }
+        assertTrue(q12.questionText.contains("1/6"))
+        assertTrue(
+            "Expected zero false visual crops on text-only math PDF",
+            parsed.questions.all { it.visualRegion == null },
+        )
+    }
+
+    @Test
+    fun informaticsBookPdfParsesOver940QuestionsWithZeroFalseVisualsOnTextChapters() {
+        val sampleFile = listOf(
+            java.io.File("public/assets/aistudio/ArzumanGasanovInformatikadantesttapshiriqlari_e8389d19.pdf"),
+            java.io.File("../public/assets/aistudio/ArzumanGasanovInformatikadantesttapshiriqlari_e8389d19.pdf"),
+        ).firstOrNull { it.exists() } ?: return
+
+        val parsed = sampleFile.inputStream().use {
+            QuizDocumentParser.extractAndParsePdf(null, it, "İnformatika", AnswerRule.AUTO)
+        }.getOrThrow()
+
+        assertTrue("Expected >= 940 questions, got ${parsed.questions.size}", parsed.questions.size >= 940)
+        val withVisuals = parsed.questions.filter { it.visualRegion != null }
+        assertTrue(
+            "Expected zero false visual crops on first 40 text-only pages",
+            withVisuals.none { (it.visualRegion?.pageIndex ?: 0) < 40 },
+        )
+        assertTrue(
+            "Expected only genuine visual Flowchart/Office questions (~25..35), got ${withVisuals.size}",
+            withVisuals.size in 20..40,
+        )
+    }
+
+    @Test
+    fun visualPlaceholderOptionsKeepFixedLetterOrderEvenWhenShuffled() {
+        assertTrue(QuizEngine.isVisualPlaceholderOptions(QuizEngine.VISUAL_PLACEHOLDER_OPTIONS))
+        val q = QuizQuestion(
+            rowId = 55L,
+            bankId = 2L,
+            questionNumber = 28,
+            category = "Məntiq",
+            isExam = false,
+            questionText = "Verilmiş hərflər bir-birindən fərqli rəqəmlərdir.",
+            allOptions = QuizEngine.VISUAL_PLACEHOLDER_OPTIONS,
+            correctText = QuizEngine.VISUAL_PLACEHOLDER_OPTIONS[2],
+            hasConfirmedKey = true,
+            masteryStatus = QuestionMasteryStatus.NEW,
+            wrongCount = 0,
+            correctStreak = 0,
+            imagePath = "/tmp/fake_q28.png",
+        )
+        val session = QuizEngine.buildSessionItems(listOf(q), shuffle = true, random = Random(99))
+        assertEquals(1, session.size)
+        assertEquals(QuizEngine.VISUAL_PLACEHOLDER_OPTIONS, session.first().shuffledOptions)
+        assertEquals(2, session.first().correctIdx)
+    }
 }

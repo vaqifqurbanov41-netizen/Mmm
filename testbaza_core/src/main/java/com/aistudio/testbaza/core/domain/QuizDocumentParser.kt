@@ -27,11 +27,29 @@ data class ParsedQuestion(
     val allOptions: List<String>,
     val correctText: String,
     val hasConfirmedKey: Boolean,
+    val visualRegion: PdfVisualRegion? = null,
 )
 
 data class ParsedQuizResult(
     val title: String,
     val questions: List<ParsedQuestion>,
+)
+
+internal data class PdfLineLayout(
+    val pageIndex: Int,
+    val minX: Float,
+    val maxX: Float,
+    val topY: Float,
+    val bottomY: Float,
+    val pageWidth: Float,
+    val pageHeight: Float,
+    val colMinX: Float,
+    val colMaxX: Float,
+)
+
+internal data class StyledLineWithLayout(
+    val styled: StyledLine,
+    val layout: PdfLineLayout? = null,
 )
 
 object QuizDocumentParser {
@@ -58,13 +76,15 @@ object QuizDocumentParser {
     private val SUBITEM_LINE_PAIR_REGEX = Regex("""^\s*(\d{1,2})\s*[\.\)]\s+.+\s+(\d{1,2})\s*[\.\)]\s+.+$""")
     private val SUBITEM_SINGLE_TOKEN_REGEX = Regex("""\b(\d{1,2})\s*[\.\)]\s+""")
     private val STANDALONE_QNUM_REGEX = Regex("""^(?:Sual\s*)?(\d{1,4})\s*[\.\)\:\№]$""", RegexOption.IGNORE_CASE)
-    private val OPTION_START_REGEX = Regex("""^(?:[\*\+✓✔•\-–]\s*)?([A-Ea-eƏəА-Еа-е])\s*[\.\)\-\:]\s*(.+)$""")
+    private val OPTION_START_REGEX = Regex("""^(?:[\*\+✓✔•\-–]\s*)?([A-Ea-eƏəА-Еа-е])\s*(?:[\.\)\:]\s*|-\s+)(.+)$""")
+    private val MISSING_PUNCT_FIRST_OPTION_REGEX = Regex("""^([A-Ea-eƏəА-Еа-е])\s+(.+)$""")
     private val BULLET_OPT_REGEX = Regex("""^[\*\+✓✔•\-–]\s+(.+)$""")
     private val INLINE_OPTION_SPLIT_REGEX = Regex("""\s+(?=[A-EƏА-Е]\)(?=\s|\d|\p{L}|\()|[a-eəа-е]\)(?:\s+|\d)|[A-Ea-eƏəА-Еа-е]\.\s+)""")
     private val BLANK_ANSWER_LINE_REGEX = Regex("""^Cavab\s*:?\s*[_\.\-–…\s]*$""", RegexOption.IGNORE_CASE)
     private val PAGE_NUMBER_REGEX = Regex("""^[\-–]?\s*\d{1,4}\s*[\-–]?$""")
     private val NUMBER_ROW_TOKEN_REGEX = Regex("""^\d{1,4}$""")
     private val LETTER_ROW_TOKEN_REGEX = Regex("""^[A-Ea-eƏəА-Еа-е]{1,2}$""")
+    private val FLOATING_DIAGRAM_FRAGMENT_REGEX = Regex("""^[0-9a-zA-Z\s\?\.\,\+\-\*\/\=\(\)●■☻Ꜩ]+$""")
     private val STAR_PREFIX_REGEX = Regex("""^[\*★🎯]""")
     private val STAR_SUFFIX_REGEX = Regex("""[\*★🎯]$""")
     private val STAR_STRIP_REGEX = Regex("""^[\*★🎯]\s*|\s*[\*★🎯]$""")
@@ -339,26 +359,71 @@ object QuizDocumentParser {
         }
     }
 
-    fun extractPdfLines(context: Context?, inputStream: InputStream): List<StyledLine> {
+    private data class PdfExtractionPayload(
+        val lines: List<StyledLineWithLayout>,
+        val pageVisuals: Map<Int, PdfPageVisualData>,
+        val filteredPrimitives: Map<Int, List<PdfGraphicPrimitive>>,
+    )
+
+    fun extractPdfLines(context: Context?, inputStream: InputStream): List<StyledLine> =
+        extractPdfPayload(context, inputStream).lines.map { it.styled }
+
+    fun extractAndParsePdf(
+        context: Context?,
+        inputStream: InputStream,
+        title: String,
+        rule: AnswerRule,
+    ): Result<ParsedQuizResult> {
+        val payload = extractPdfPayload(context, inputStream)
+        if (payload.lines.isEmpty()) {
+            return Result.failure(
+                IllegalArgumentException(
+                    "Bu PDF faylı skan olunmuş şəkil formatındadır (mətn qatı yoxdur). Mətn əsaslı PDF seçin və ya sualları 'Mətn Yapışdır' bölməsinə əlavə edin."
+                )
+            )
+        }
+        return parseStructuredLinesInternal(
+            lines = payload.lines,
+            title = title,
+            rule = rule,
+            pageVisuals = payload.pageVisuals,
+            filteredPrimitives = payload.filteredPrimitives,
+        )
+    }
+
+    private fun extractPdfPayload(context: Context?, inputStream: InputStream): PdfExtractionPayload {
         if (context != null) {
             PDFBoxResourceLoader.init(context.applicationContext)
         }
         return PDDocument.load(inputStream).use { document ->
             val totalPages = document.numberOfPages
-            if (totalPages <= 0) return@use emptyList()
+            if (totalPages <= 0) {
+                return@use PdfExtractionPayload(emptyList(), emptyMap(), emptyMap())
+            }
 
             val stripper = BoldAwarePdfStripper()
             stripper.sortByPosition = true
 
             var succeededPages = 0
             var lastError: Exception? = null
+            val pageVisualList = mutableListOf<PdfPageVisualData>()
 
             for (pageNum in 1..totalPages) {
+                val pageIdx = pageNum - 1
                 try {
+                    val page = document.getPage(pageIdx)
+                    val cropBox = page.cropBox ?: page.mediaBox
+                    val rot = ((page.rotation % 360) + 360) % 360
+                    val dispW = if (rot == 90 || rot == 270) cropBox.height else cropBox.width
+                    val dispH = if (rot == 90 || rot == 270) cropBox.width else cropBox.height
+                    stripper.setCurrentPageContext(pageIdx, dispW.coerceAtLeast(1f), dispH.coerceAtLeast(1f))
                     stripper.startPage = pageNum
                     stripper.endPage = pageNum
                     stripper.getText(document)
                     succeededPages++
+                    runCatching {
+                        pageVisualList.add(PdfVisualAnalyzer.collectPageVisualData(pageIdx, page))
+                    }
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
                     lastError = e
@@ -369,14 +434,20 @@ object QuizDocumentParser {
                 }
             }
 
-            val finalLines = stripper.buildCleanLines()
+            val finalLines = stripper.buildCleanLinesWithLayout()
             if (finalLines.isEmpty() && succeededPages == 0 && lastError != null) {
                 throw IllegalArgumentException(
                     "Bu PDF faylının mətn qatı zədələnib və ya dəstəklənməyən sıxılma formatındadır (${lastError.cause?.message ?: lastError.message ?: "oxuma xətası"}).",
                     lastError,
                 )
             }
-            finalLines
+            val pageVisualMap = pageVisualList.associateBy { it.pageIndex }
+            val filteredMap = PdfVisualAnalyzer.filterNonWatermarkPrimitives(pageVisualList)
+            PdfExtractionPayload(
+                lines = finalLines,
+                pageVisuals = pageVisualMap,
+                filteredPrimitives = filteredMap,
+            )
         }
     }
 
@@ -399,10 +470,24 @@ object QuizDocumentParser {
         lines: List<StyledLine>,
         title: String,
         rule: AnswerRule,
+    ): Result<ParsedQuizResult> = parseStructuredLinesInternal(
+        lines = lines.map { StyledLineWithLayout(styled = it, layout = null) },
+        title = title,
+        rule = rule,
+        pageVisuals = emptyMap(),
+        filteredPrimitives = emptyMap(),
+    )
+
+    private fun parseStructuredLinesInternal(
+        lines: List<StyledLineWithLayout>,
+        title: String,
+        rule: AnswerRule,
+        pageVisuals: Map<Int, PdfPageVisualData>,
+        filteredPrimitives: Map<Int, List<PdfGraphicPrimitive>>,
     ): Result<ParsedQuizResult> {
-        val cleanLines = lines.mapNotNull { line ->
-            val cleaned = line.text.replace('\u00A0', ' ').trim()
-            if (cleaned.isEmpty()) null else line.copy(text = cleaned)
+        val cleanLines = lines.mapNotNull { entry ->
+            val cleaned = entry.styled.text.replace('\u00A0', ' ').trim()
+            if (cleaned.isEmpty()) null else entry.copy(styled = entry.styled.copy(text = cleaned))
         }
         if (cleanLines.size < 2) {
             return Result.failure(IllegalArgumentException("Faylda kifayət qədər mətn tapılmadı."))
@@ -424,7 +509,7 @@ object QuizDocumentParser {
         }
 
         for (i in scanStart until cleanLines.size) {
-            val txt = cleanLines[i].text
+            val txt = cleanLines[i].styled.text
             if (TOC_DOT_LEADER_REGEX.containsMatchIn(txt)) {
                 pendingTabularNumbers = null
                 continue
@@ -535,6 +620,9 @@ object QuizDocumentParser {
         var currentSectionIdx = 0
         var lastQuestionNumSeen: Int? = null
         var pendingSectionTitle = ""
+        val pendingPreQuestionLayouts = mutableListOf<PdfLineLayout>()
+        var prevFinalizedLayouts: List<PdfLineLayout> = emptyList()
+        val claimedRegions = mutableListOf<PdfVisualRegion>()
 
         fun resolveSectionIndexForNewQuestion(qNum: Int): Int {
             if (!useMultiSectionKeys) return 0
@@ -558,8 +646,112 @@ object QuizDocumentParser {
             return currentSectionIdx
         }
 
-        fun finalizeQuestion(qObj: MutableParsedQuestion?) {
-            if (qObj == null || qObj.rawOptions.size < 2) return
+        fun promoteUnlabeledOptionsToStemIfNeeded(qObj: MutableParsedQuestion) {
+            if (qObj.rawOptions.isEmpty() || qObj.usesExplicitOptionLabels) return
+            if (qObj.rawOptions.any { it.isExplicitLabel || it.isBulletOrMarker }) return
+            val promotedText = qObj.rawOptions.joinToString("\n") { it.text }
+            qObj.qText = if (qObj.qText.isBlank()) promotedText else "${qObj.qText}\n$promotedText"
+            qObj.stemLayouts.addAll(qObj.optionLayouts)
+            qObj.rawOptions.clear()
+            qObj.optionLayouts.clear()
+            qObj.lastOptionPageIndex = null
+            qObj.lastOptionWasInlineMulti = false
+        }
+
+        fun addExplicitOption(
+            qObj: MutableParsedQuestion,
+            rawPart: String,
+            optLabelRaw: String,
+            optBodyRaw: String,
+            isBold: Boolean,
+            layout: PdfLineLayout?,
+        ) {
+            val hasM = MARKER_START_REGEX.containsMatchIn(rawPart) || MARKER_END_REGEX.containsMatchIn(optBodyRaw)
+            val cleanT = optBodyRaw.replace(MARKER_END_REGEX, "").trim()
+            val labelIdx = normalizeAnswerLetter(optLabelRaw)?.let { LETTER_TO_INDEX[it] }
+            qObj.rawOptions.add(
+                RawOption(
+                    text = cleanT,
+                    isBold = isBold,
+                    hasMarker = hasM,
+                    labelIndex = labelIdx,
+                    isExplicitLabel = true,
+                    isBulletOrMarker = false,
+                )
+            )
+            if (layout != null) {
+                qObj.optionLayouts.add(layout)
+                qObj.lastOptionPageIndex = layout.pageIndex
+            }
+        }
+
+        fun reorderColumnarOptionsIfDistinct(qObj: MutableParsedQuestion) {
+            if (!qObj.usesExplicitOptionLabels || qObj.rawOptions.size < 3) return
+            val indices = qObj.rawOptions.map { it.labelIndex }
+            if (indices.any { it == null }) return
+            val nonNull = indices.filterNotNull()
+            if (nonNull.toSet().size != nonNull.size) return
+            var alreadyOrdered = true
+            for (k in 1 until nonNull.size) {
+                if (nonNull[k] < nonNull[k - 1]) {
+                    alreadyOrdered = false
+                    break
+                }
+            }
+            if (!alreadyOrdered) {
+                val sorted = qObj.rawOptions.sortedBy { it.labelIndex ?: Int.MAX_VALUE }
+                qObj.rawOptions.clear()
+                qObj.rawOptions.addAll(sorted)
+            }
+        }
+
+        fun finalizeQuestion(qObj: MutableParsedQuestion?, nextQuestionFirstLayout: PdfLineLayout? = null) {
+            if (qObj == null) return
+
+            val visualRegion = resolveVisualRegionForQuestion(
+                qObj = qObj,
+                nextQuestionFirstLayout = nextQuestionFirstLayout,
+                prevFinalizedLayouts = prevFinalizedLayouts,
+                claimedRegions = claimedRegions,
+                pageVisuals = pageVisuals,
+                filteredPrimitives = filteredPrimitives,
+            )
+            if (visualRegion != null) {
+                claimedRegions.add(visualRegion)
+            }
+
+            if (qObj.rawOptions.isEmpty() &&
+                qObj.hasExplicitQuestionNumber &&
+                qObj.qText.isNotBlank() &&
+                visualRegion != null &&
+                visualRegion.hasRasterImage
+            ) {
+                QuizEngine.VISUAL_PLACEHOLDER_OPTIONS.forEachIndexed { idx, label ->
+                    qObj.rawOptions.add(
+                        RawOption(
+                            text = label,
+                            isBold = false,
+                            hasMarker = false,
+                            labelIndex = idx,
+                            isExplicitLabel = true,
+                            isBulletOrMarker = false,
+                        )
+                    )
+                }
+                qObj.usesExplicitOptionLabels = true
+                qObj.isVisualPlaceholder = true
+            }
+
+            if (qObj.rawOptions.size < 2) {
+                val combinedLayouts = qObj.stemLayouts + qObj.optionLayouts
+                if (combinedLayouts.isNotEmpty()) {
+                    prevFinalizedLayouts = combinedLayouts
+                }
+                return
+            }
+
+            reorderColumnarOptionsIfDistinct(qObj)
+
             var detectedIdx = 0
             var hasConfirmedKey = false
 
@@ -572,7 +764,7 @@ object QuizDocumentParser {
             if (mappedIdx != null && mappedIdx < qObj.rawOptions.size) {
                 detectedIdx = mappedIdx
                 hasConfirmedKey = true
-            } else {
+            } else if (!qObj.isVisualPlaceholder) {
                 when (rule) {
                     AnswerRule.BOLD -> {
                         val bIdx = qObj.rawOptions.indexOfFirst { it.isBold }
@@ -618,11 +810,18 @@ object QuizDocumentParser {
                     allOptions = cleanOpts,
                     correctText = correctText,
                     hasConfirmedKey = hasConfirmedKey,
+                    visualRegion = visualRegion,
                 )
             )
+            val combinedLayouts = qObj.stemLayouts + qObj.optionLayouts
+            if (combinedLayouts.isNotEmpty()) {
+                prevFinalizedLayouts = combinedLayouts
+            }
         }
 
-        for (line in contentLines) {
+        for (entry in contentLines) {
+            val line = entry.styled
+            val lineLayout = entry.layout
             val txt = line.text
             if (TOC_DOT_LEADER_REGEX.containsMatchIn(txt)) continue
             if (DIFFICULTY_LABEL_REGEX.matches(txt)) continue
@@ -653,6 +852,7 @@ object QuizDocumentParser {
 
             if (isSubListInsideOpenQuestion) {
                 currentQ!!.qText = "${currentQ.qText}\n$txt"
+                if (lineLayout != null) currentQ.stemLayouts.add(lineLayout)
                 val maxSubOnLine = SUBITEM_SINGLE_TOKEN_REGEX.findAll(txt)
                     .mapNotNull { it.groupValues[1].toIntOrNull() }
                     .maxOrNull()
@@ -662,71 +862,140 @@ object QuizDocumentParser {
                 continue
             }
 
+            // First check missing punctuation after A in inline option row, e.g.:
+            // "A söz, zəhmət B) zəhmət, saz C) söz, hörmət D) zəhmət, hörmət E) kəlam,söz"
+            val missingPunctFirstOptMatch = if (currentQ != null &&
+                !currentQ.usesExplicitOptionLabels &&
+                optMatch == null &&
+                inlineOptParts.size >= 2 &&
+                inlineOptParts.drop(1).all { OPTION_START_REGEX.matches(it.trim()) }
+            ) {
+                val firstM = MISSING_PUNCT_FIRST_OPTION_REGEX.matchEntire(inlineOptParts[0].trim())
+                val secondM = OPTION_START_REGEX.matchEntire(inlineOptParts[1].trim())
+                val firstIdx = firstM?.groupValues?.get(1)?.let { normalizeAnswerLetter(it) }?.let { LETTER_TO_INDEX[it] }
+                val secondIdx = secondM?.groupValues?.get(1)?.let { normalizeAnswerLetter(it) }?.let { LETTER_TO_INDEX[it] }
+                if (firstM != null && firstIdx == 0 && secondIdx == 1) firstM else null
+            } else {
+                null
+            }
+
             if (qMatch != null && optMatch == null) {
-                finalizeQuestion(currentQ)
+                finalizeQuestion(currentQ, nextQuestionFirstLayout = lineLayout)
                 val qNum = qMatch.groupValues[1].toIntOrNull() ?: autoIdCounter++
                 autoIdCounter = maxOf(autoIdCounter, qNum + 1)
                 val secIdx = resolveSectionIndexForNewQuestion(qNum)
                 lastQuestionNumSeen = qNum
                 var qBody = qMatch.groupValues[2].trim()
                 val qInlineParts = qBody.split(INLINE_OPTION_SPLIT_REGEX)
-                val extractedInlineOpts = mutableListOf<RawOption>()
-                if (qInlineParts.size >= 2 && OPTION_START_REGEX.matches(qInlineParts[1].trim())) {
-                    qBody = qInlineParts[0].trim()
-                    for (part in qInlineParts.drop(1)) {
-                        val subM = OPTION_START_REGEX.matchEntire(part.trim())
-                        if (subM != null) {
-                            val optBody = subM.groupValues[2].trim()
-                            val hasM = MARKER_START_REGEX.containsMatchIn(part.trim()) ||
-                                MARKER_END_REGEX.containsMatchIn(optBody)
-                            val cleanT = optBody.replace(MARKER_END_REGEX, "").trim()
-                            extractedInlineOpts.add(RawOption(cleanT, line.isBold, hasM))
-                        }
-                    }
-                }
-                val isStarred = STAR_PREFIX_REGEX.containsMatchIn(qBody) || STAR_SUFFIX_REGEX.containsMatchIn(qBody)
-                qBody = qBody.replace(STAR_STRIP_REGEX, "").trim()
-
-                currentQ = MutableParsedQuestion(
-                    id = qNum,
-                    sectionIdx = secIdx,
-                    qText = qBody,
-                    isExam = isStarred,
-                    usesExplicitOptionLabels = extractedInlineOpts.isNotEmpty(),
-                    rawOptions = extractedInlineOpts,
-                )
-            } else if (standaloneNumMatch != null && optMatch == null) {
-                finalizeQuestion(currentQ)
-                val qNum = standaloneNumMatch.groupValues[1].toIntOrNull() ?: autoIdCounter++
-                autoIdCounter = maxOf(autoIdCounter, qNum + 1)
-                val secIdx = resolveSectionIndexForNewQuestion(qNum)
-                lastQuestionNumSeen = qNum
-                currentQ = MutableParsedQuestion(
+                val nextQ = MutableParsedQuestion(
                     id = qNum,
                     sectionIdx = secIdx,
                     qText = "",
                     isExam = false,
+                    hasExplicitQuestionNumber = true,
                 )
+                if (pendingPreQuestionLayouts.isNotEmpty()) {
+                    nextQ.stemLayouts.addAll(pendingPreQuestionLayouts)
+                    pendingPreQuestionLayouts.clear()
+                }
+                if (qInlineParts.size >= 2 && OPTION_START_REGEX.matches(qInlineParts[1].trim())) {
+                    qBody = qInlineParts[0].trim()
+                    nextQ.usesExplicitOptionLabels = true
+                    for (part in qInlineParts.drop(1)) {
+                        val subM = OPTION_START_REGEX.matchEntire(part.trim()) ?: continue
+                        addExplicitOption(
+                            qObj = nextQ,
+                            rawPart = part.trim(),
+                            optLabelRaw = subM.groupValues[1],
+                            optBodyRaw = subM.groupValues[2],
+                            isBold = line.isBold,
+                            layout = lineLayout,
+                        )
+                    }
+                    nextQ.lastOptionWasInlineMulti = nextQ.rawOptions.size >= 2
+                }
+                val isStarred = STAR_PREFIX_REGEX.containsMatchIn(qBody) || STAR_SUFFIX_REGEX.containsMatchIn(qBody)
+                nextQ.qText = qBody.replace(STAR_STRIP_REGEX, "").trim()
+                nextQ.isExam = isStarred
+                if (lineLayout != null) {
+                    nextQ.stemLayouts.add(lineLayout)
+                }
+                currentQ = nextQ
+            } else if (standaloneNumMatch != null && optMatch == null) {
+                finalizeQuestion(currentQ, nextQuestionFirstLayout = lineLayout)
+                val qNum = standaloneNumMatch.groupValues[1].toIntOrNull() ?: autoIdCounter++
+                autoIdCounter = maxOf(autoIdCounter, qNum + 1)
+                val secIdx = resolveSectionIndexForNewQuestion(qNum)
+                lastQuestionNumSeen = qNum
+                val nextQ = MutableParsedQuestion(
+                    id = qNum,
+                    sectionIdx = secIdx,
+                    qText = "",
+                    isExam = false,
+                    hasExplicitQuestionNumber = true,
+                )
+                if (pendingPreQuestionLayouts.isNotEmpty()) {
+                    nextQ.stemLayouts.addAll(pendingPreQuestionLayouts)
+                    pendingPreQuestionLayouts.clear()
+                }
+                if (lineLayout != null) {
+                    nextQ.stemLayouts.add(lineLayout)
+                }
+                currentQ = nextQ
+            } else if (currentQ != null && missingPunctFirstOptMatch != null) {
+                promoteUnlabeledOptionsToStemIfNeeded(currentQ)
+                currentQ.usesExplicitOptionLabels = true
+                addExplicitOption(
+                    qObj = currentQ,
+                    rawPart = inlineOptParts[0].trim(),
+                    optLabelRaw = missingPunctFirstOptMatch.groupValues[1],
+                    optBodyRaw = missingPunctFirstOptMatch.groupValues[2],
+                    isBold = line.isBold,
+                    layout = lineLayout,
+                )
+                for (part in inlineOptParts.drop(1)) {
+                    val subM = OPTION_START_REGEX.matchEntire(part.trim()) ?: continue
+                    addExplicitOption(
+                        qObj = currentQ,
+                        rawPart = part.trim(),
+                        optLabelRaw = subM.groupValues[1],
+                        optBodyRaw = subM.groupValues[2],
+                        isBold = line.isBold,
+                        layout = lineLayout,
+                    )
+                }
+                currentQ.lastOptionWasInlineMulti = inlineOptParts.size > 1
             } else if (currentQ != null && optMatch != null) {
+                promoteUnlabeledOptionsToStemIfNeeded(currentQ)
                 currentQ.usesExplicitOptionLabels = true
                 if (inlineOptParts.size > 1) {
+                    var addedOnRow = 0
                     for (part in inlineOptParts) {
-                        val subM = OPTION_START_REGEX.matchEntire(part.trim())
-                        if (subM != null) {
-                            val optBody = subM.groupValues[2].trim()
-                            val hasM = MARKER_START_REGEX.containsMatchIn(part.trim()) ||
-                                MARKER_END_REGEX.containsMatchIn(optBody)
-                            val cleanT = optBody.replace(MARKER_END_REGEX, "").trim()
-                            currentQ.rawOptions.add(RawOption(cleanT, line.isBold, hasM))
-                        }
+                        val subM = OPTION_START_REGEX.matchEntire(part.trim()) ?: continue
+                        addExplicitOption(
+                            qObj = currentQ,
+                            rawPart = part.trim(),
+                            optLabelRaw = subM.groupValues[1],
+                            optBodyRaw = subM.groupValues[2],
+                            isBold = line.isBold,
+                            layout = lineLayout,
+                        )
+                        addedOnRow++
                     }
+                    currentQ.lastOptionWasInlineMulti = addedOnRow >= 2
                 } else {
-                    val optBody = optMatch.groupValues[2].trim()
-                    val hasM = MARKER_START_REGEX.containsMatchIn(txt) || MARKER_END_REGEX.containsMatchIn(optBody)
-                    val cleanT = optBody.replace(MARKER_END_REGEX, "").trim()
-                    currentQ.rawOptions.add(RawOption(cleanT, line.isBold, hasM))
+                    addExplicitOption(
+                        qObj = currentQ,
+                        rawPart = txt,
+                        optLabelRaw = optMatch.groupValues[1],
+                        optBodyRaw = optMatch.groupValues[2],
+                        isBold = line.isBold,
+                        layout = lineLayout,
+                    )
+                    currentQ.lastOptionWasInlineMulti = false
                 }
             } else if (currentQ != null && currentQ.rawOptions.isEmpty()) {
+                if (lineLayout != null) currentQ.stemLayouts.add(lineLayout)
                 if (currentQ.qText.isBlank()) {
                     val isStarred = STAR_PREFIX_REGEX.containsMatchIn(txt) || STAR_SUFFIX_REGEX.containsMatchIn(txt)
                     currentQ.qText = txt.replace(STAR_STRIP_REGEX, "").trim()
@@ -734,6 +1003,7 @@ object QuizDocumentParser {
                 } else {
                     val prevEndsQuestion = QUESTION_ENDING_REGEX.containsMatchIn(currentQ.qText)
                     if (prevEndsQuestion && txt.length < 250) {
+                        val hasBullet = txt.startsWith("•") || BULLET_OPT_REGEX.matches(txt)
                         val hasM = MARKER_START_REGEX.containsMatchIn(txt) ||
                             txt.startsWith("•") ||
                             MARKER_END_REGEX.containsMatchIn(txt)
@@ -741,7 +1011,20 @@ object QuizDocumentParser {
                             .replace(BULLET_AND_MARKER_PREFIX_REGEX, "")
                             .replace(MARKER_END_REGEX, "")
                             .trim()
-                        currentQ.rawOptions.add(RawOption(cleanT, line.isBold, hasM))
+                        currentQ.rawOptions.add(
+                            RawOption(
+                                text = cleanT,
+                                isBold = line.isBold,
+                                hasMarker = hasM,
+                                labelIndex = null,
+                                isExplicitLabel = false,
+                                isBulletOrMarker = hasBullet || MARKER_START_REGEX.containsMatchIn(txt),
+                            )
+                        )
+                        if (lineLayout != null) {
+                            currentQ.optionLayouts.add(lineLayout)
+                            currentQ.lastOptionPageIndex = lineLayout.pageIndex
+                        }
                     } else {
                         currentQ.qText = "${currentQ.qText} $txt"
                     }
@@ -749,8 +1032,47 @@ object QuizDocumentParser {
             } else if (currentQ != null && currentQ.rawOptions.isNotEmpty()) {
                 val bulletM = BULLET_OPT_REGEX.matchEntire(txt)
                 if (currentQ.usesExplicitOptionLabels && bulletM == null) {
-                    // Check if this line is actually a bold chapter heading starting the next section
-                    if (line.isBold &&
+                    val hasInlineRightOptions = inlineOptParts.size >= 2 &&
+                        inlineOptParts.drop(1).all { OPTION_START_REGEX.matches(it.trim()) }
+                    val crossedPageBoundary = lineLayout != null &&
+                        currentQ.lastOptionPageIndex != null &&
+                        lineLayout.pageIndex != currentQ.lastOptionPageIndex
+                    val isFloatingNextQuestionFragment = !hasInlineRightOptions &&
+                        currentQ.rawOptions.size >= 4 &&
+                        txt.length <= 28 &&
+                        !txt.contains(',') &&
+                        (
+                            (crossedPageBoundary && (txt.length <= 3 || (FLOATING_DIAGRAM_FRAGMENT_REGEX.matches(txt) && txt.any { it.isDigit() || it == '?' }))) ||
+                                (currentQ.lastOptionWasInlineMulti && FLOATING_DIAGRAM_FRAGMENT_REGEX.matches(txt) && txt.any { it.isDigit() || it == '?' })
+                            )
+
+                    if (hasInlineRightOptions) {
+                        val leftStemPart = inlineOptParts[0].trim()
+                        if (leftStemPart.isNotEmpty()) {
+                            currentQ.qText = if (currentQ.qText.isBlank()) leftStemPart else "${currentQ.qText}\n$leftStemPart"
+                        }
+                        if (lineLayout != null) {
+                            currentQ.stemLayouts.add(lineLayout)
+                        }
+                        var addedOnRow = 0
+                        for (part in inlineOptParts.drop(1)) {
+                            val subM = OPTION_START_REGEX.matchEntire(part.trim()) ?: continue
+                            addExplicitOption(
+                                qObj = currentQ,
+                                rawPart = part.trim(),
+                                optLabelRaw = subM.groupValues[1],
+                                optBodyRaw = subM.groupValues[2],
+                                isBold = line.isBold,
+                                layout = lineLayout,
+                            )
+                            addedOnRow++
+                        }
+                        currentQ.lastOptionWasInlineMulti = addedOnRow >= 2
+                    } else if (isFloatingNextQuestionFragment) {
+                        if (lineLayout != null) {
+                            pendingPreQuestionLayouts.add(lineLayout)
+                        }
+                    } else if (line.isBold &&
                         useMultiSectionKeys &&
                         findMatchingKeySectionIndex(
                             sectionTitle = normalizeSectionTitle(txt),
@@ -758,9 +1080,10 @@ object QuizDocumentParser {
                             minIndex = currentSectionIdx + 1,
                         ) != null
                     ) {
-                        finalizeQuestion(currentQ)
+                        finalizeQuestion(currentQ, nextQuestionFirstLayout = lineLayout)
                         currentQ = null
                         pendingSectionTitle = normalizeSectionTitle(txt)
+                        pendingPreQuestionLayouts.clear()
                     } else {
                         // Wrapped continuation line of the previous labeled option
                         val lastOpt = currentQ.rawOptions.last()
@@ -768,34 +1091,62 @@ object QuizDocumentParser {
                         val cleanAppend = txt.replace(MARKER_END_REGEX, "").trim()
                         lastOpt.text = "${lastOpt.text} $cleanAppend".trim()
                         lastOpt.hasMarker = hasM
+                        if (lineLayout != null) {
+                            currentQ.optionLayouts.add(lineLayout)
+                            currentQ.lastOptionPageIndex = lineLayout.pageIndex
+                        }
+                        currentQ.lastOptionWasInlineMulti = false
                     }
                 } else if (currentQ.rawOptions.size < 5) {
                     val rawOptStr = bulletM?.groupValues?.get(1) ?: txt
                     val hasM = MARKER_START_REGEX.containsMatchIn(txt) || MARKER_END_REGEX.containsMatchIn(rawOptStr)
                     val cleanT = rawOptStr.replace(MARKER_END_REGEX, "").trim()
-                    currentQ.rawOptions.add(RawOption(cleanT, line.isBold, hasM))
+                    currentQ.rawOptions.add(
+                        RawOption(
+                            text = cleanT,
+                            isBold = line.isBold,
+                            hasMarker = hasM,
+                            labelIndex = null,
+                            isExplicitLabel = false,
+                            isBulletOrMarker = bulletM != null || MARKER_START_REGEX.containsMatchIn(txt),
+                        )
+                    )
+                    if (lineLayout != null) {
+                        currentQ.optionLayouts.add(lineLayout)
+                        currentQ.lastOptionPageIndex = lineLayout.pageIndex
+                    }
                 }
             } else if (currentQ == null && (txt.endsWith("?") || txt.endsWith(":"))) {
                 val qNum = autoIdCounter++
                 val secIdx = resolveSectionIndexForNewQuestion(qNum)
-                currentQ = MutableParsedQuestion(
+                val nextQ = MutableParsedQuestion(
                     id = qNum,
                     sectionIdx = secIdx,
                     qText = txt,
                     isExam = false,
+                    hasExplicitQuestionNumber = false,
                 )
+                if (pendingPreQuestionLayouts.isNotEmpty()) {
+                    nextQ.stemLayouts.addAll(pendingPreQuestionLayouts)
+                    pendingPreQuestionLayouts.clear()
+                }
+                if (lineLayout != null) {
+                    nextQ.stemLayouts.add(lineLayout)
+                }
+                currentQ = nextQ
             } else if (currentQ == null && line.isBold && txt.length in 4..120) {
                 val normalized = normalizeSectionTitle(txt)
                 if (normalized.isNotEmpty()) {
                     pendingSectionTitle = normalized
                 }
+                pendingPreQuestionLayouts.clear()
             }
         }
 
-        finalizeQuestion(currentQ)
+        finalizeQuestion(currentQ, nextQuestionFirstLayout = null)
 
         if (parsedQuestions.isEmpty()) {
-            val sample = cleanLines.take(4).joinToString(" | ") { it.text }.take(140)
+            val sample = cleanLines.take(4).joinToString(" | ") { it.styled.text }.take(140)
             return Result.failure(
                 IllegalArgumentException(
                     "Suallar tanınmadı. Oxunan başlanğıc: [$sample...]. Sualların '1. Sual?' və variantların 'A) ...' formatında olduğunu yoxlayın."
@@ -804,6 +1155,179 @@ object QuizDocumentParser {
         }
 
         return Result.success(ParsedQuizResult(title = title, questions = parsedQuestions))
+    }
+
+    private fun resolveVisualRegionForQuestion(
+        qObj: MutableParsedQuestion,
+        nextQuestionFirstLayout: PdfLineLayout?,
+        prevFinalizedLayouts: List<PdfLineLayout>,
+        claimedRegions: List<PdfVisualRegion>,
+        pageVisuals: Map<Int, PdfPageVisualData>,
+        filteredPrimitives: Map<Int, List<PdfGraphicPrimitive>>,
+    ): PdfVisualRegion? {
+        if (qObj.stemLayouts.isEmpty() || pageVisuals.isEmpty()) return null
+
+        val hasMathFormulaCues = qObj.qText.any { ch ->
+            ch == '=' || ch == '+' || ch == '☻' || ch == '●' || ch == '■' || ch == 'Ꜩ'
+        }
+
+        val candidatePages = qObj.stemLayouts.map { it.pageIndex }.distinct()
+        for (pageIdx in candidatePages) {
+            val pageVisual = pageVisuals[pageIdx] ?: continue
+            val prims = filteredPrimitives[pageIdx].orEmpty()
+            if (prims.isEmpty()) continue
+
+            val pageStem = qObj.stemLayouts.filter { it.pageIndex == pageIdx }
+            if (pageStem.isEmpty()) continue
+            val pageOpts = qObj.optionLayouts.filter { it.pageIndex == pageIdx }
+
+            val colMinX = pageStem.minOf { it.colMinX }
+            val colMaxX = pageStem.maxOf { it.colMaxX }
+            val stemTop = pageStem.minOf { it.topY }
+            val stemBottom = pageStem.maxOf { it.bottomY }
+
+            val minOptTop = pageOpts.minOfOrNull { it.topY }
+            val optionsStrictlyBelow = if (minOptTop != null) {
+                minOptTop >= stemBottom - 4f && minOptTop > pageStem.first().bottomY + 6f
+            } else {
+                false
+            }
+
+            // When options sit beside the stem on the same rows (e.g. Q27 tabular column), skip visual crop
+            // so answer options are never baked into a question image.
+            if (pageOpts.isNotEmpty() && !optionsStrictlyBelow) {
+                continue
+            }
+
+            val prevBottomOnSameCol = prevFinalizedLayouts
+                .filter { prev ->
+                    prev.pageIndex == pageIdx &&
+                        prev.maxX >= colMinX - 8f &&
+                        prev.minX <= colMaxX + 8f &&
+                        prev.bottomY <= stemTop + 4f
+                }
+                .maxOfOrNull { it.bottomY }
+
+            val pageW = pageVisual.displayWidth.coerceAtLeast(1f)
+            val pageH = pageVisual.displayHeight.coerceAtLeast(1f)
+
+            val prevClaimedBottom = claimedRegions
+                .filter { cr ->
+                    cr.pageIndex == pageIdx &&
+                        (cr.rightNorm * pageW) >= colMinX - 8f &&
+                        (cr.leftNorm * pageW) <= colMaxX + 8f &&
+                        (cr.bottomNorm * pageH) <= stemTop + 14f
+                }
+                .maxOfOrNull { it.bottomNorm * pageH }
+
+            val regionTopLimit = maxOf(
+                prevBottomOnSameCol?.plus(2f) ?: 0f,
+                prevClaimedBottom?.plus(2f) ?: 0f,
+                (stemTop - 18f).coerceAtLeast(0f),
+            )
+
+            val regionBottomLimit = when {
+                minOptTop != null -> (minOptTop - 3f).coerceAtLeast(stemBottom)
+                nextQuestionFirstLayout != null &&
+                    nextQuestionFirstLayout.pageIndex == pageIdx &&
+                    nextQuestionFirstLayout.maxX >= colMinX - 8f &&
+                    nextQuestionFirstLayout.minX <= colMaxX + 8f -> {
+                    (nextQuestionFirstLayout.topY - 6f).coerceAtLeast(stemBottom + 10f)
+                }
+                else -> pageVisual.displayHeight * 0.94f
+            }
+
+            if (regionBottomLimit <= regionTopLimit + 6f) continue
+
+            val primsInRegion = prims.filter { prim ->
+                val overlapsHoriz = prim.right >= colMinX - 8f && prim.left <= colMaxX + 8f
+                if (!overlapsHoriz) return@filter false
+                if (prim.height <= 3f) {
+                    prim.bottom >= regionTopLimit && prim.top <= regionBottomLimit
+                } else {
+                    val oTop = maxOf(prim.top, regionTopLimit)
+                    val oBot = minOf(prim.bottom, regionBottomLimit)
+                    val oH = (oBot - oTop).coerceAtLeast(0f)
+                    oH >= prim.height * 0.5f
+                }
+            }
+
+            if (!PdfVisualAnalyzer.hasSignificantVisualContent(
+                    primitivesInRegion = primsInRegion,
+                    optionsStartBelowRegion = optionsStrictlyBelow,
+                    hasMathOrSpecialGlyphs = hasMathFormulaCues,
+                )
+            ) {
+                continue
+            }
+
+            val hasRasterImage = primsInRegion.any {
+                it.kind == PdfGraphicPrimitive.Kind.IMAGE && !it.isRotated && it.width >= 28f && it.height >= 22f
+            }
+
+            val rasterPrims = primsInRegion.filter {
+                it.kind == PdfGraphicPrimitive.Kind.IMAGE && !it.isRotated && it.width >= 28f && it.height >= 22f
+            }
+
+            val cropLeft: Float
+            val cropTop: Float
+            val cropRight: Float
+            val cropBottom: Float
+
+            if (hasRasterImage && pageOpts.isEmpty() && rasterPrims.isNotEmpty()) {
+                cropLeft = (rasterPrims.minOf { it.left } - 8f).coerceIn(0f, pageW)
+                cropTop = (rasterPrims.minOf { it.top } - 8f).coerceIn(regionTopLimit, regionBottomLimit)
+                cropRight = (rasterPrims.maxOf { it.right } + 8f).coerceIn(cropLeft + 4f, pageW)
+                cropBottom = (rasterPrims.maxOf { it.bottom } + 8f).coerceIn(cropTop + 4f, regionBottomLimit)
+            } else {
+                val hasGeometryOrGrid = primsInRegion.any { it.kind == PdfGraphicPrimitive.Kind.STROKE_SHAPE } ||
+                    primsInRegion.count { minOf(it.width, it.height) <= 3.5f && maxOf(it.width, it.height) >= 8f } >= 4
+
+                if (!hasGeometryOrGrid) {
+                    // Formula / stacked fraction block (e.g., Q7): frame full stem lines
+                    cropLeft = (pageStem.minOf { it.minX } - 8f).coerceIn(0f, pageW)
+                    cropTop = (stemTop - 8f).coerceIn(regionTopLimit, regionBottomLimit)
+                    cropRight = (maxOf(pageStem.maxOf { it.maxX }, primsInRegion.maxOf { it.right }) + 10f)
+                        .coerceIn(cropLeft + 4f, pageW)
+                    cropBottom = (maxOf(stemBottom, primsInRegion.maxOf { it.bottom }) + 8f)
+                        .coerceIn(cropTop + 4f, regionBottomLimit)
+                } else {
+                    val pMinX = primsInRegion.minOf { it.left }
+                    val pMaxX = primsInRegion.maxOf { it.right }
+                    val pMinY = primsInRegion.minOf { it.top }
+                    val pMaxY = primsInRegion.maxOf { it.bottom }
+
+                    val overlappingDiagramText = pageStem.filter { lineBox ->
+                        lineBox.bottomY >= pMinY - 16f &&
+                            lineBox.topY <= pMaxY + 20f &&
+                            lineBox.maxX >= pMinX - 40f &&
+                            lineBox.minX <= pMaxX + 40f
+                    }
+
+                    val combinedLeft = minOf(pMinX - 24f, overlappingDiagramText.minOfOrNull { it.minX - 10f } ?: pMinX)
+                    val combinedRight = maxOf(pMaxX + 24f, overlappingDiagramText.maxOfOrNull { it.maxX + 10f } ?: pMaxX)
+                    val combinedTop = minOf(pMinY - 14f, overlappingDiagramText.minOfOrNull { it.topY - 6f } ?: pMinY)
+                    val combinedBottom = maxOf(pMaxY + 18f, overlappingDiagramText.maxOfOrNull { it.bottomY + 6f } ?: pMaxY)
+
+                    cropLeft = combinedLeft.coerceIn((colMinX - 8f).coerceAtLeast(0f), pageW)
+                    cropRight = combinedRight.coerceIn(cropLeft + 8f, (colMaxX + 8f).coerceAtMost(pageW))
+                    cropTop = combinedTop.coerceIn(regionTopLimit, regionBottomLimit)
+                    cropBottom = combinedBottom.coerceIn(cropTop + 8f, regionBottomLimit)
+                }
+            }
+
+            if ((cropRight - cropLeft) >= 16f && (cropBottom - cropTop) >= 12f) {
+                return PdfVisualRegion(
+                    pageIndex = pageIdx,
+                    leftNorm = (cropLeft / pageW).coerceIn(0f, 0.99f),
+                    topNorm = (cropTop / pageH).coerceIn(0f, 0.99f),
+                    rightNorm = (cropRight / pageW).coerceIn(0.01f, 1f),
+                    bottomNorm = (cropBottom / pageH).coerceIn(0.01f, 1f),
+                    hasRasterImage = hasRasterImage,
+                )
+            }
+        }
+        return null
     }
 
     private fun normalizeAnswerLetter(raw: String): String? {
@@ -853,6 +1377,9 @@ object QuizDocumentParser {
         var text: String,
         val isBold: Boolean,
         var hasMarker: Boolean,
+        val labelIndex: Int? = null,
+        val isExplicitLabel: Boolean = true,
+        val isBulletOrMarker: Boolean = false,
     )
 
     private class MutableParsedQuestion(
@@ -860,15 +1387,30 @@ object QuizDocumentParser {
         val sectionIdx: Int,
         var qText: String,
         var isExam: Boolean,
+        val hasExplicitQuestionNumber: Boolean = true,
         var usesExplicitOptionLabels: Boolean = false,
         var lastSubItemNum: Int = 0,
         val rawOptions: MutableList<RawOption> = mutableListOf(),
+        val stemLayouts: MutableList<PdfLineLayout> = mutableListOf(),
+        val optionLayouts: MutableList<PdfLineLayout> = mutableListOf(),
+        var lastOptionPageIndex: Int? = null,
+        var lastOptionWasInlineMulti: Boolean = false,
+        var isVisualPlaceholder: Boolean = false,
     )
 
     private class BoldAwarePdfStripper : PDFTextStripper() {
         private val rawPages = mutableListOf<List<PageLineEntry>>()
         private val currentPageItems = mutableListOf<PdfWordItem>()
         private var pageActive = false
+        private var currentPageIndex = 0
+        private var currentPageWidth = 595f
+        private var currentPageHeight = 842f
+
+        fun setCurrentPageContext(pageIndex: Int, pageWidth: Float, pageHeight: Float) {
+            currentPageIndex = pageIndex
+            currentPageWidth = pageWidth.coerceAtLeast(1f)
+            currentPageHeight = pageHeight.coerceAtLeast(1f)
+        }
 
         override fun startPage(page: com.tom_roush.pdfbox.pdmodel.PDPage) {
             super.startPage(page)
@@ -879,6 +1421,10 @@ object QuizDocumentParser {
         override fun writeString(text: String?, textPositions: MutableList<TextPosition>?) {
             if (textPositions.isNullOrEmpty()) return
             for (pos in textPositions) {
+                val dirDeg = ((pos.dir % 360f) + 360f) % 360f
+                val mod90 = dirDeg % 90f
+                if (mod90 in 10f..80f) continue
+
                 val ch = pos.unicode ?: continue
                 val x = pos.xDirAdj
                 val y = pos.yDirAdj
@@ -947,6 +1493,7 @@ object QuizDocumentParser {
                         pageEntries.add(
                             PageLineEntry(
                                 line = StyledLine(text = cleanTxt, isBold = row.isBold),
+                                layout = row.layout,
                                 isEdgeRow = isEdge,
                             )
                         )
@@ -964,7 +1511,7 @@ object QuizDocumentParser {
         ): List<RenderedRow> {
             val splitInfo = detectVerticalSplit(pageItems, fullRows)
             if (splitInfo == null) {
-                return renderColumnItems(pageItems)
+                return renderColumnItems(pageItems, colMinX = 0f, colMaxX = currentPageWidth)
             }
 
             val spanningRows = splitInfo.spanningRowIndices.map { idx -> fullRows[idx] }
@@ -984,19 +1531,19 @@ object QuizDocumentParser {
             val leftItems = nonSpanningItems.filter { (it.x + it.width / 2f) < splitInfo.splitX }
             val rightItems = nonSpanningItems.filter { (it.x + it.width / 2f) >= splitInfo.splitX }
 
-            val leftRendered = renderColumnItems(leftItems)
-            val rightRendered = renderColumnItems(rightItems)
+            val leftRendered = renderColumnItems(leftItems, colMinX = 0f, colMaxX = splitInfo.splitX)
+            val rightRendered = renderColumnItems(rightItems, colMinX = splitInfo.splitX, colMaxX = currentPageWidth)
 
             if (!isSemanticMultiColumnSplit(leftRendered, rightRendered, spanningRows.size)) {
-                return renderColumnItems(pageItems)
+                return renderColumnItems(pageItems, colMinX = 0f, colMaxX = currentPageWidth)
             }
 
             val topHeaders = spanningRows
                 .filter { it.y <= topSpanY }
-                .mapNotNull { renderRow(it) }
+                .mapNotNull { renderRow(it, colMinX = 0f, colMaxX = currentPageWidth) }
             val bottomFooters = spanningRows
                 .filter { it.y > topSpanY && it.y >= bottomSpanY }
-                .mapNotNull { renderRow(it) }
+                .mapNotNull { renderRow(it, colMinX = 0f, colMaxX = currentPageWidth) }
 
             return buildList {
                 addAll(topHeaders)
@@ -1151,22 +1698,26 @@ object QuizDocumentParser {
             return rows
         }
 
-        private fun renderColumnItems(items: List<PdfWordItem>): List<RenderedRow> {
+        private fun renderColumnItems(
+            items: List<PdfWordItem>,
+            colMinX: Float,
+            colMaxX: Float,
+        ): List<RenderedRow> {
             if (items.isEmpty()) return emptyList()
             val rows = groupItemsIntoRows(items).toMutableList()
-            mergeStackedFractions(rows)
-            return rows.mapNotNull { renderRow(it) }
+            mergeStackedFractions(rows, colMinX, colMaxX)
+            return rows.mapNotNull { renderRow(it, colMinX, colMaxX) }
         }
 
-        private fun mergeStackedFractions(rows: MutableList<PdfRow>) {
+        private fun mergeStackedFractions(rows: MutableList<PdfRow>, colMinX: Float, colMaxX: Float) {
             var i = 0
             while (i + 2 < rows.size) {
                 val rNum = rows[i]
                 val rMid = rows[i + 1]
                 val rDen = rows[i + 2]
 
-                val numRendered = renderRow(rNum)
-                val denRendered = renderRow(rDen)
+                val numRendered = renderRow(rNum, colMinX, colMaxX)
+                val denRendered = renderRow(rDen, colMinX, colMaxX)
                 if (numRendered != null &&
                     denRendered != null &&
                     numRendered.text.matches(Regex("""^\d{1,3}$""")) &&
@@ -1208,7 +1759,7 @@ object QuizDocumentParser {
             }
         }
 
-        private fun renderRow(row: PdfRow): RenderedRow? {
+        private fun renderRow(row: PdfRow, colMinX: Float, colMaxX: Float): RenderedRow? {
             if (row.items.isEmpty()) return null
             val sortedItems = row.items.sortedBy { it.x }
             val sb = StringBuilder()
@@ -1235,10 +1786,27 @@ object QuizDocumentParser {
             val cleanTxt = sb.toString().replace(Regex("""\s+"""), " ").trim()
             if (cleanTxt.isEmpty()) return null
             val isBold = boldChars > 0 && (boldChars.toFloat() / cleanTxt.length.toFloat()) >= 0.45f
-            return RenderedRow(y = row.y, text = cleanTxt, isBold = isBold)
+
+            val visibleItems = sortedItems.filter { it.str.isNotBlank() }
+            val minX = visibleItems.minOfOrNull { it.x } ?: colMinX
+            val maxX = visibleItems.maxOfOrNull { it.x + it.width } ?: colMaxX
+            val topY = visibleItems.minOfOrNull { it.y - maxOf(it.fontSize, 8f) } ?: row.y
+            val bottomY = visibleItems.maxOfOrNull { it.y + maxOf(it.fontSize * 0.3f, 3f) } ?: row.y
+            val layout = PdfLineLayout(
+                pageIndex = currentPageIndex,
+                minX = minX,
+                maxX = maxX,
+                topY = topY,
+                bottomY = bottomY,
+                pageWidth = currentPageWidth,
+                pageHeight = currentPageHeight,
+                colMinX = colMinX,
+                colMaxX = colMaxX,
+            )
+            return RenderedRow(y = row.y, text = cleanTxt, isBold = isBold, layout = layout)
         }
 
-        fun buildCleanLines(): List<StyledLine> {
+        fun buildCleanLinesWithLayout(): List<StyledLineWithLayout> {
             val edgePatternCounts = mutableMapOf<String, Int>()
             for (page in rawPages) {
                 val seenOnPage = mutableSetOf<String>()
@@ -1252,7 +1820,7 @@ object QuizDocumentParser {
                 }
             }
 
-            val result = mutableListOf<StyledLine>()
+            val result = mutableListOf<StyledLineWithLayout>()
             for (page in rawPages) {
                 for (entry in page) {
                     if (entry.isEdgeRow) {
@@ -1262,7 +1830,7 @@ object QuizDocumentParser {
                             continue
                         }
                     }
-                    result.add(entry.line)
+                    result.add(StyledLineWithLayout(styled = entry.line, layout = entry.layout))
                 }
             }
             return result
@@ -1280,10 +1848,12 @@ object QuizDocumentParser {
             val y: Float,
             val text: String,
             val isBold: Boolean,
+            val layout: PdfLineLayout,
         )
 
         private data class PageLineEntry(
             val line: StyledLine,
+            val layout: PdfLineLayout,
             val isEdgeRow: Boolean,
         )
 
@@ -1303,3 +1873,4 @@ object QuizDocumentParser {
         )
     }
 }
+

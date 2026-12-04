@@ -54,6 +54,7 @@ data class QuizQuestionEntity(
     val totalTimeSeconds: Long = 0L,
     val lastTimeSeconds: Long = 0L,
     val timedCount: Int = 0,
+    val imagePath: String? = null,
 )
 
 @Entity(
@@ -120,6 +121,7 @@ fun QuizQuestionEntity.toDomain(): QuizQuestion = QuizQuestion(
     totalTimeSeconds = totalTimeSeconds,
     lastTimeSeconds = lastTimeSeconds,
     timedCount = timedCount,
+    imagePath = imagePath,
 )
 
 fun ExamAttemptHistoryEntity.toDomain(): ExamAttemptHistoryItem = ExamAttemptHistoryItem(

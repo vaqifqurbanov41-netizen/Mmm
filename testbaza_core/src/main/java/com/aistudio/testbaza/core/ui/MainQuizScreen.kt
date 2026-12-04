@@ -980,6 +980,8 @@ private fun QuizActiveBody(
                     style = MaterialTheme.typography.titleLarge,
                     color = vip.textPrimary,
                 )
+
+                QuestionVisualImageCard(imagePath = q.imagePath)
             }
         }
 

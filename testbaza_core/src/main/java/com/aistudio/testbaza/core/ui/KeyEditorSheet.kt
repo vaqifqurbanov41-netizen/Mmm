@@ -300,6 +300,11 @@ private fun KeyEditorQuestionCard(
                 }
             }
 
+            QuestionVisualImageCard(
+                imagePath = question.imagePath,
+                maxHeight = 200.dp,
+            )
+
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 question.allOptions.forEachIndexed { idx, optStr ->
                     val isSelected = question.hasConfirmedKey && question.correctText == optStr
@@ -484,6 +489,11 @@ fun EditQuestionDialog(
                             .verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
+                        QuestionVisualImageCard(
+                            imagePath = question.imagePath,
+                            maxHeight = 180.dp,
+                        )
+
                         OutlinedTextField(
                             value = questionText,
                             onValueChange = { questionText = it },

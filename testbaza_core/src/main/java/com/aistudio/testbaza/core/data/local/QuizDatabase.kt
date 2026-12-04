@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         QuizQuestionEntity::class,
         ExamAttemptHistoryEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 @TypeConverters(QuizTypeConverters::class)
@@ -57,6 +57,12 @@ abstract class QuizDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE quiz_questions ADD COLUMN imagePath TEXT")
+            }
+        }
+
         fun getInstance(context: Context): QuizDatabase =
             INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -64,7 +70,7 @@ abstract class QuizDatabase : RoomDatabase() {
                     QuizDatabase::class.java,
                     "testbaza_quiz.db",
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { INSTANCE = it }
             }

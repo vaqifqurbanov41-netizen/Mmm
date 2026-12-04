@@ -6,6 +6,17 @@ object QuizEngine {
 
     private val OPTION_LETTERS = listOf("A", "B", "C", "D", "E", "F")
 
+    val VISUAL_PLACEHOLDER_OPTIONS = listOf(
+        "A variantı (şəkildə)",
+        "B variantı (şəkildə)",
+        "C variantı (şəkildə)",
+        "D variantı (şəkildə)",
+        "E variantı (şəkildə)",
+    )
+
+    fun isVisualPlaceholderOptions(options: List<String>): Boolean =
+        options.size == VISUAL_PLACEHOLDER_OPTIONS.size && options == VISUAL_PLACEHOLDER_OPTIONS
+
     fun optionPrefix(index: Int): String =
         OPTION_LETTERS.getOrElse(index) { (index + 1).toString() }
 
@@ -75,7 +86,8 @@ object QuizEngine {
         val orderedQuestions = if (shuffle) questions.shuffled(random) else questions
         return orderedQuestions.map { q ->
             val targetCorrect = q.correctText.ifBlank { q.allOptions.firstOrNull().orEmpty() }
-            val options = if (shuffle) q.allOptions.shuffled(random) else q.allOptions
+            val keepFixedOptionOrder = isVisualPlaceholderOptions(q.allOptions)
+            val options = if (shuffle && !keepFixedOptionOrder) q.allOptions.shuffled(random) else q.allOptions
             val correctIndex = options.indexOf(targetCorrect).let { if (it >= 0) it else 0 }
             SessionQuestionItem(
                 question = q,

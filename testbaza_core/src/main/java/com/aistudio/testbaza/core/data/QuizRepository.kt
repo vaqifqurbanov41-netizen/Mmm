@@ -13,6 +13,7 @@ import com.aistudio.testbaza.core.domain.AnswerRule
 import com.aistudio.testbaza.core.domain.ExamAttemptHistoryItem
 import com.aistudio.testbaza.core.domain.ExamEvaluationSummary
 import com.aistudio.testbaza.core.domain.ParsedQuizResult
+import com.aistudio.testbaza.core.domain.PdfVisualRenderer
 import com.aistudio.testbaza.core.domain.QuestionMasteryStatus
 import com.aistudio.testbaza.core.domain.QuizBank
 import com.aistudio.testbaza.core.domain.QuizDocumentParser
@@ -41,6 +42,10 @@ class QuizRepository(
     }
 
     suspend fun removeBundledDefaultBank() = withContext(Dispatchers.IO) {
+        val defaultBank = dao.getDefaultBank()
+        if (defaultBank != null) {
+            PdfVisualRenderer.deleteImageFiles(dao.getImagePathsForBank(defaultBank.id))
+        }
         dao.deleteDefaultBanks()
     }
 
@@ -92,39 +97,52 @@ class QuizRepository(
                 mimeType.startsWith("text/") ||
                 (!isPdf && !isZip && looksLikePlainText(bytes))
 
-            val lines = when {
-                isPdf || (lower.endsWith(".pdf") && !isZip) -> {
-                    if (!isPdf) {
-                        throw IllegalArgumentException("Seçilən fayl düzgün PDF formatında deyil.")
-                    }
-                    val extracted = bytes.inputStream().use { QuizDocumentParser.extractPdfLines(context, it) }
-                    if (extracted.isEmpty()) {
-                        throw IllegalArgumentException(
-                            "Bu PDF faylı skan olunmuş şəkil formatındadır (mətn qatı yoxdur). Mətn əsaslı PDF seçin və ya sualları 'Mətn Yapışdır' bölməsinə əlavə edin."
-                        )
-                    }
-                    extracted
+            val parsed: ParsedQuizResult
+            val imagePathByIndex: Map<Int, String>
+
+            if (isPdf || (lower.endsWith(".pdf") && !isZip)) {
+                if (!isPdf) {
+                    throw IllegalArgumentException("Seçilən fayl düzgün PDF formatında deyil.")
                 }
-                isDocx -> {
-                    if (!isZip) {
-                        throw IllegalArgumentException("Seçilən Word (.docx) faylı zədələnib və ya dəstəklənməyən formatdadır.")
-                    }
-                    val extracted = bytes.inputStream().use { QuizDocumentParser.extractDocxLines(it) }
-                    if (extracted.isEmpty()) {
-                        throw IllegalArgumentException(
-                            "Word (.docx) faylından mətn oxuna bilmədi. Faylın içi cədvəl/şəkil deyilsə mətni kopyalayıb 'Mətn Yapışdır' bölməsinə əlavə edin."
-                        )
-                    }
-                    extracted
-                }
-                isTxt -> bytes.inputStream().use { QuizDocumentParser.extractTxtLines(it) }
-                else -> throw IllegalArgumentException(
-                    "Dəstəklənməyən fayl formatı. Zəhmət olmasa .docx (Word), .pdf və ya .txt faylı seçin."
+                parsed = bytes.inputStream().use {
+                    QuizDocumentParser.extractAndParsePdf(context, it, cleanTitle, rule)
+                }.getOrThrow()
+                val bankKey = "b_${System.currentTimeMillis()}"
+                imagePathByIndex = PdfVisualRenderer.renderRegionsToFiles(
+                    context = context,
+                    pdfBytes = bytes,
+                    bankKey = bankKey,
+                    questions = parsed.questions,
                 )
+            } else {
+                val lines = when {
+                    isDocx -> {
+                        if (!isZip) {
+                            throw IllegalArgumentException("Seçilən Word (.docx) faylı zədələnib və ya dəstəklənməyən formatdadır.")
+                        }
+                        val extracted = bytes.inputStream().use { QuizDocumentParser.extractDocxLines(it) }
+                        if (extracted.isEmpty()) {
+                            throw IllegalArgumentException(
+                                "Word (.docx) faylından mətn oxuna bilmədi. Faylın içi cədvəl/şəkil deyilsə mətni kopyalayıb 'Mətn Yapışdır' bölməsinə əlavə edin."
+                            )
+                        }
+                        extracted
+                    }
+                    isTxt -> bytes.inputStream().use { QuizDocumentParser.extractTxtLines(it) }
+                    else -> throw IllegalArgumentException(
+                        "Dəstəklənməyən fayl formatı. Zəhmət olmasa .docx (Word), .pdf və ya .txt faylı seçin."
+                    )
+                }
+                parsed = QuizDocumentParser.parseStructuredLines(lines, cleanTitle, rule).getOrThrow()
+                imagePathByIndex = emptyMap()
             }
 
-            val parsed = QuizDocumentParser.parseStructuredLines(lines, cleanTitle, rule).getOrThrow()
-            saveParsedBank(parsed)
+            try {
+                saveParsedBank(parsed, imagePathByIndex)
+            } catch (t: Throwable) {
+                PdfVisualRenderer.deleteImageFiles(imagePathByIndex.values)
+                throw t
+            }
         }
     }
 
@@ -143,8 +161,11 @@ class QuizRepository(
         }
     }
 
-    private suspend fun saveParsedBank(parsed: ParsedQuizResult): Long {
-        val entities = parsed.questions.map { q ->
+    private suspend fun saveParsedBank(
+        parsed: ParsedQuizResult,
+        imagePathByIndex: Map<Int, String> = emptyMap(),
+    ): Long {
+        val entities = parsed.questions.mapIndexed { idx, q ->
             QuizQuestionEntity(
                 bankId = 0L,
                 questionNumber = q.questionNumber,
@@ -154,6 +175,7 @@ class QuizRepository(
                 allOptions = q.allOptions,
                 correctText = q.correctText,
                 hasConfirmedKey = q.hasConfirmedKey,
+                imagePath = imagePathByIndex[idx],
             )
         }
         return dao.insertBankWithQuestions(
@@ -191,7 +213,9 @@ class QuizRepository(
     }
 
     suspend fun deleteQuestion(rowId: Long) = withContext(Dispatchers.IO) {
+        val imagePath = dao.getImagePathForQuestion(rowId)
         dao.deleteQuestion(rowId)
+        PdfVisualRenderer.deleteImageFiles(listOf(imagePath))
     }
 
     suspend fun selectAllFirstOptions(bankId: Long) = withContext(Dispatchers.IO) {
@@ -281,7 +305,9 @@ class QuizRepository(
     }
 
     suspend fun deleteBank(bankId: Long) = withContext(Dispatchers.IO) {
+        val paths = dao.getImagePathsForBank(bankId)
         dao.deleteBank(bankId)
+        PdfVisualRenderer.deleteImageFiles(paths)
     }
 
     private fun looksLikePlainText(bytes: ByteArray): Boolean {

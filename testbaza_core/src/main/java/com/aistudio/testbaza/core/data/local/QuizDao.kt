@@ -38,6 +38,12 @@ interface QuizDao {
     @Query("SELECT questionNumber FROM quiz_questions WHERE bankId = :bankId")
     suspend fun getQuestionNumbersForBank(bankId: Long): List<Int>
 
+    @Query("SELECT imagePath FROM quiz_questions WHERE rowId = :rowId LIMIT 1")
+    suspend fun getImagePathForQuestion(rowId: Long): String?
+
+    @Query("SELECT imagePath FROM quiz_questions WHERE bankId = :bankId AND imagePath IS NOT NULL")
+    suspend fun getImagePathsForBank(bankId: Long): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBank(bank: QuizBankEntity): Long
 

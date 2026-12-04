@@ -273,6 +273,14 @@ private fun FlashcardFrontFace(
                 textAlign = TextAlign.Center,
                 fontWeight = FontWeight.SemiBold,
             )
+
+            if (!item.question.imagePath.isNullOrBlank()) {
+                Spacer(Modifier.height(10.dp))
+                QuestionVisualImageCard(
+                    imagePath = item.question.imagePath,
+                    maxHeight = 200.dp,
+                )
+            }
         }
 
         Text(

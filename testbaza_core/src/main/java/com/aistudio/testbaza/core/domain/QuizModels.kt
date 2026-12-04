@@ -51,6 +51,7 @@ data class QuizQuestion(
     val totalTimeSeconds: Long = 0L,
     val lastTimeSeconds: Long = 0L,
     val timedCount: Int = 0,
+    val imagePath: String? = null,
 ) {
     val averageTimeSeconds: Long
         get() = if (timedCount > 0) (totalTimeSeconds + timedCount / 2) / timedCount else lastTimeSeconds
