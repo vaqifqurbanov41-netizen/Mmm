@@ -4,9 +4,12 @@ import android.app.Application
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import android.os.Build
 import com.aistudio.texnonezaret.data.PersistedSheetData
+import com.aistudio.texnonezaret.data.PhotoStampConfig
 import com.aistudio.texnonezaret.data.SpreadsheetParser
 import com.aistudio.texnonezaret.data.TexnonezaretStorage
 import com.aistudio.texnonezaret.data.ThemeMode
@@ -19,11 +22,15 @@ import com.aistudio.texnonezaret.data.TntPhotoVault
 import com.aistudio.texnonezaret.data.TntPhotoWatermarkFormatter
 import com.aistudio.texnonezaret.domain.ColumnField
 import com.aistudio.texnonezaret.domain.ColumnMapping
+import com.aistudio.texnonezaret.domain.ExcelFileDocument
 import com.aistudio.texnonezaret.domain.InspectionStatusKind
 import com.aistudio.texnonezaret.domain.SearchMode
 import com.aistudio.texnonezaret.domain.SearchOutcome
 import com.aistudio.texnonezaret.domain.StatusFilter
 import com.aistudio.texnonezaret.domain.TexnonezaretEngine
+import com.aistudio.texnonezaret.domain.TntAppConfig
+import com.aistudio.texnonezaret.domain.UniversalExcelEngine
+import com.aistudio.texnonezaret.domain.UniversalSearchOutcome
 import com.aistudio.texnonezaret.domain.VehicleRow
 import com.aistudio.texnonezaret.security.SecurityGuard
 import com.aistudio.texnonezaret.security.SecurityIntegrityReport
@@ -88,6 +95,14 @@ data class SearchUiState(
     val outcome: SearchOutcome = TexnonezaretEngine.searchRows(emptyList(), "", "", SearchMode.PLATE),
     val mapPanelExpanded: Boolean = false,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    // Universal Multi-Excel Mode
+    val excelFiles: List<ExcelFileDocument> = emptyList(),
+    val activeFileFilterId: String? = null,
+    val activeHeaderFilter: String? = null,
+    val availableGlobalHeaders: List<String> = emptyList(),
+    val universalQuery: String = "",
+    val universalOutcome: UniversalSearchOutcome = UniversalExcelEngine.searchAcrossFiles(emptyList(), ""),
+    val managedFilesExpanded: Boolean = true,
 )
 
 sealed interface PendingInterventionAction {
@@ -141,6 +156,8 @@ data class PhotoVaultUiState(
     val pendingGalleryImport: DraftImportedPhoto? = null,
     val pendingEncryptedImportPrompt: PendingEncryptedJpgImport? = null,
     val pendingSafSaveBytes: PendingSafExport? = null,
+    val stampConfig: PhotoStampConfig = PhotoStampConfig(),
+    val showStampSettingsDialog: Boolean = false,
     val vaultMessage: String? = null,
     val vaultError: String? = null,
 )
@@ -155,12 +172,27 @@ data class SecurityUiState(
     val integrityReport: SecurityIntegrityReport? = null,
     val tamperAlertActive: Boolean = false,
     val immediateBgLock: Boolean = false,
+    val allowScreenshots: Boolean = false,
 )
 
-class TexnonezaretViewModel(application: Application) : AndroidViewModel(application) {
+class TexnonezaretViewModel(
+    application: Application,
+    val config: TntAppConfig = TntAppConfig(),
+) : AndroidViewModel(application) {
 
-    private val storage = TexnonezaretStorage(application)
-    private val photoVault = TntPhotoVault(application)
+    @Suppress("unused")
+    constructor(application: Application) : this(application, TntAppConfig())
+
+    private val storage = TexnonezaretStorage(
+        context = application,
+        prefsName = config.prefsName,
+        sheetFileName = config.sheetFileName,
+        multiSheetFileName = config.multiSheetFileName,
+    )
+    private val photoVault = TntPhotoVault(
+        context = application,
+        vaultDirName = config.vaultDirName,
+    )
 
     private val _pinState = MutableStateFlow(PinUiState())
     val pinState: StateFlow<PinUiState> = _pinState.asStateFlow()
@@ -169,11 +201,27 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
     val searchState: StateFlow<SearchUiState> = _searchState.asStateFlow()
 
     private val _securityState = MutableStateFlow(
-        SecurityUiState(immediateBgLock = storage.isImmediateBgLockEnabled())
+        SecurityUiState(
+            isInterventionUnlocked = !config.requireInterventionPassword,
+            immediateBgLock = storage.isImmediateBgLockEnabled(),
+            allowScreenshots = if (config.allowScreenshotToggleInSettings) {
+                storage.isAllowScreenshotsEnabled(config.defaultAllowScreenshots)
+            } else {
+                false
+            },
+        )
     )
     val securityState: StateFlow<SecurityUiState> = _securityState.asStateFlow()
 
-    private val _vaultState = MutableStateFlow(PhotoVaultUiState())
+    private val _vaultState = MutableStateFlow(
+        PhotoVaultUiState(
+            stampConfig = if (config.allowPhotoStampCustomization) {
+                storage.getPhotoStampConfig()
+            } else {
+                PhotoStampConfig()
+            },
+        )
+    )
     val vaultState: StateFlow<PhotoVaultUiState> = _vaultState.asStateFlow()
 
     private val _effects = MutableSharedFlow<InterventionUiEffect>(extraBufferCapacity = 4)
@@ -190,6 +238,23 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
 
     companion object {
         private const val MAX_IMPORT_BYTES = 25 * 1024 * 1024
+
+        fun factory(config: TntAppConfig): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    throw IllegalStateException("Use AndroidViewModelFactory extras")
+                }
+
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(
+                    modelClass: Class<T>,
+                    extras: androidx.lifecycle.viewmodel.CreationExtras,
+                ): T {
+                    val app = checkNotNull(extras[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY])
+                    return TexnonezaretViewModel(app, config) as T
+                }
+            }
     }
 
     init {
@@ -206,28 +271,49 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
 
     fun runSecurityAudit() {
         val prefsOk = storage.verifySecurityPrefsIntegrity()
-        val sheetTampered = storage.isSheetFileTampered()
+        val sheetTampered = if (config.enableUniversalMultiExcel) {
+            storage.isMultiSheetFileTampered()
+        } else {
+            storage.isSheetFileTampered()
+        }
         val vaultTampered = photoVault.isVaultTampered()
+        val screenProtectionOn = if (config.allowScreenshotToggleInSettings) {
+            !_securityState.value.allowScreenshots
+        } else {
+            true
+        }
         val report = SecurityGuard.inspectApkIntegrity(
             context = getApplication(),
             sealedSignerSha256 = storage.getSealedSignerSha256(),
             onSealFirstSigner = { sig -> storage.saveSealedSignerSha256(sig) },
             storageIntegrityOk = prefsOk && !sheetTampered,
             photoVaultIntegrityOk = !vaultTampered,
+            screenProtectionEnabled = screenProtectionOn,
         )
         _securityState.update { cur ->
             cur.copy(
                 integrityReport = report,
-                tamperAlertActive = report.hasCriticalTamper && !cur.isInterventionUnlocked,
+                tamperAlertActive = if (config.requireInterventionPassword) {
+                    report.hasCriticalTamper && !cur.isInterventionUnlocked
+                } else {
+                    false
+                },
             )
         }
     }
 
     private fun loadPersistedSheet() {
         viewModelScope.launch {
-            val loaded = withContext(Dispatchers.IO) { storage.loadSheetData() }
-            if (loaded != null && loaded.raw.isNotEmpty()) {
-                applyLoadedSheet(loaded, expandIfNeeded = false)
+            if (config.enableUniversalMultiExcel) {
+                val loadedDocs = withContext(Dispatchers.IO) { storage.loadMultiSheetDocuments() }
+                if (loadedDocs.isNotEmpty()) {
+                    applyMultiSheetDocuments(loadedDocs, collapsePanel = true)
+                }
+            } else {
+                val loaded = withContext(Dispatchers.IO) { storage.loadSheetData() }
+                if (loaded != null && loaded.raw.isNotEmpty()) {
+                    applyLoadedSheet(loaded, expandIfNeeded = false)
+                }
             }
         }
     }
@@ -252,7 +338,7 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
         if (!isExternalCapturePending) {
             _securityState.update {
                 it.copy(
-                    isInterventionUnlocked = false,
+                    isInterventionUnlocked = if (config.requireInterventionPassword) false else true,
                     showInterventionDialog = false,
                     showSecurityCenterDialog = false,
                     pendingActionLabel = null,
@@ -303,7 +389,7 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
     fun lockNow() {
         _securityState.update {
             it.copy(
-                isInterventionUnlocked = false,
+                isInterventionUnlocked = !config.requireInterventionPassword,
                 showInterventionDialog = false,
                 showSecurityCenterDialog = false,
             )
@@ -329,7 +415,7 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
     fun openSecurityCenter() {
         recordUserActivity()
         runSecurityAudit()
-        if (_securityState.value.isInterventionUnlocked) {
+        if (!config.requireInterventionPassword || _securityState.value.isInterventionUnlocked) {
             _securityState.update { it.copy(showSecurityCenterDialog = true) }
         } else {
             pendingAction = PendingInterventionAction.OpenSecurityCenter
@@ -343,12 +429,22 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
 
     fun toggleImmediateBgLock(enabled: Boolean) {
         recordUserActivity()
-        if (!_securityState.value.isInterventionUnlocked) return
+        if (config.requireInterventionPassword && !_securityState.value.isInterventionUnlocked) return
         storage.setImmediateBgLockEnabled(enabled)
         _securityState.update { it.copy(immediateBgLock = enabled) }
     }
 
+    fun toggleAllowScreenshots(enabled: Boolean) {
+        recordUserActivity()
+        if (!config.allowScreenshotToggleInSettings) return
+        if (config.requireInterventionPassword && !_securityState.value.isInterventionUnlocked) return
+        storage.setAllowScreenshotsEnabled(enabled)
+        _securityState.update { it.copy(allowScreenshots = enabled) }
+        runSecurityAudit()
+    }
+
     fun lockInterventionMode() {
+        if (!config.requireInterventionPassword) return
         recordUserActivity()
         pendingAction = null
         _securityState.update {
@@ -366,6 +462,10 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
 
     fun requestProtectedAction(action: PendingInterventionAction) {
         recordUserActivity()
+        if (!config.requireInterventionPassword) {
+            executeInterventionAction(action)
+            return
+        }
         val sec = _securityState.value
         if (sec.tamperAlertActive && !sec.isInterventionUnlocked) {
             pendingAction = action
@@ -486,6 +586,37 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
         return true
     }
 
+    fun resetPinWithoutInterventionPassword(): Boolean {
+        if (config.requireInterventionPassword) return false
+        recordUserActivity()
+        storage.clearSheetData()
+        storage.clearMultiSheetDocuments()
+        _searchState.update { SearchUiState(themeMode = it.themeMode) }
+        viewModelScope.launch {
+            photoVault.wipeAllPhotos()
+            _vaultState.update {
+                PhotoVaultUiState(
+                    activeTab = it.activeTab,
+                    stampConfig = it.stampConfig,
+                )
+            }
+        }
+        storage.clearPinAndSecurity()
+        tempNewPin = ""
+        pinBuffer = ""
+        cooldownJob?.cancel()
+        _securityState.update {
+            it.copy(
+                isInterventionUnlocked = true,
+                masterPasswordError = null,
+                masterCooldownSecondsLeft = 0,
+                tamperAlertActive = false,
+            )
+        }
+        openPinScreen(PinFlowMode.SETUP)
+        return true
+    }
+
     fun clearTamperLockWithPassword(masterPassword: String): Boolean {
         if (!SecurityGuard.verifyInterventionPassword(masterPassword)) {
             val fails = storage.getMasterFailCount() + 1
@@ -551,7 +682,12 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
                 updateColumnMapping(action.field, action.colIdx)
             }
             PendingInterventionAction.ExportBackup -> {
-                if (_searchState.value.rows.isEmpty()) {
+                val hasData = if (config.enableUniversalMultiExcel) {
+                    _searchState.value.excelFiles.isNotEmpty()
+                } else {
+                    _searchState.value.rows.isNotEmpty()
+                }
+                if (!hasData) {
                     _searchState.update { it.copy(fileError = "Saxlamaq üçün əvvəlcə Excel yükləyin.") }
                 } else {
                     _effects.tryEmit(InterventionUiEffect.LaunchBackupExport)
@@ -803,11 +939,173 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
     fun clearLoadedSpreadsheet() {
         recordUserActivity()
         storage.clearSheetData()
+        storage.clearMultiSheetDocuments()
         _searchState.update { cur ->
             SearchUiState(
                 themeMode = cur.themeMode,
                 statusBanner = "Yaddaşdakı məlumatlar təmizləndi.",
             )
+        }
+    }
+
+    fun importMultipleSpreadsheets(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        recordUserActivity()
+        viewModelScope.launch {
+            _searchState.update { it.copy(isLoadingFile = true, fileError = null, statusBanner = null) }
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val resolver = getApplication<Application>().contentResolver
+                    val parsedDocs = ArrayList<ExcelFileDocument>(uris.size)
+                    for (uri in uris) {
+                        val displayName = resolveDisplayName(uri).ifBlank { "cedvel_${parsedDocs.size + 1}.xlsx" }
+                        val bytes = resolver.openInputStream(uri)?.use { readBoundedBytes(it, MAX_IMPORT_BYTES) }
+                            ?: throw IllegalStateException("$displayName faylı oxuna bilmədi")
+                        val raw = SpreadsheetParser.parseBytes(bytes, displayName)
+                        if (raw.isEmpty()) continue
+                        val (hasHeader, hdrIdx) = UniversalExcelEngine.detectHeaderRow(raw)
+                        val id = "xls_${SecurityGuard.sha256Hex(displayName + "_" + raw.size + "_" + raw.firstOrNull()?.joinToString("|")).take(12)}"
+                        parsedDocs.add(
+                            ExcelFileDocument(
+                                id = id,
+                                fileName = displayName,
+                                raw = raw,
+                                hasHeaderRow = hasHeader,
+                                headerRowIndex = hdrIdx,
+                                selectedColumns = emptySet(),
+                            )
+                        )
+                    }
+                    if (parsedDocs.isEmpty()) throw IllegalStateException("Seçilmiş fayllar boşdur")
+                    parsedDocs
+                }
+            }
+            result.onSuccess { newDocs ->
+                val merged = ArrayList(_searchState.value.excelFiles)
+                for (doc in newDocs) {
+                    val existingIdx = merged.indexOfFirst { it.id == doc.id || it.fileName == doc.fileName }
+                    if (existingIdx >= 0) {
+                        merged[existingIdx] = doc
+                    } else {
+                        merged.add(doc)
+                    }
+                }
+                withContext(Dispatchers.IO) { storage.saveMultiSheetDocuments(merged) }
+                applyMultiSheetDocuments(
+                    docs = merged,
+                    banner = "${newDocs.size} Excel faylı əlavə edildi (Cəmi: ${merged.size} fayl).",
+                    collapsePanel = false,
+                )
+            }.onFailure { err ->
+                _searchState.update {
+                    it.copy(
+                        isLoadingFile = false,
+                        fileError = err.message ?: "Faylları oxumaq alınmadı. .xlsx, .xls və ya .csv seçin.",
+                    )
+                }
+            }
+        }
+    }
+
+    fun removeExcelFile(fileId: String) {
+        recordUserActivity()
+        val remaining = _searchState.value.excelFiles.filterNot { it.id == fileId }
+        viewModelScope.launch(Dispatchers.IO) {
+            if (remaining.isEmpty()) storage.clearMultiSheetDocuments() else storage.saveMultiSheetDocuments(remaining)
+        }
+        val nextFileFilter = if (_searchState.value.activeFileFilterId == fileId) null else _searchState.value.activeFileFilterId
+        applyMultiSheetDocuments(
+            docs = remaining,
+            activeFileFilterOverride = nextFileFilter,
+            banner = if (remaining.isEmpty()) "Bütün fayllar silindi." else "Fayl siyahıdan çıxarıldı.",
+        )
+    }
+
+    fun toggleFileHasHeaders(fileId: String, hasHeaders: Boolean) {
+        recordUserActivity()
+        val updated = _searchState.value.excelFiles.map { doc ->
+            if (doc.id == fileId) doc.copy(hasHeaderRow = hasHeaders) else doc
+        }
+        viewModelScope.launch(Dispatchers.IO) { storage.saveMultiSheetDocuments(updated) }
+        applyMultiSheetDocuments(docs = updated)
+    }
+
+    fun setFileHeaderRowIndex(fileId: String, rowIndex: Int) {
+        recordUserActivity()
+        val updated = _searchState.value.excelFiles.map { doc ->
+            if (doc.id == fileId) {
+                doc.copy(
+                    hasHeaderRow = true,
+                    headerRowIndex = rowIndex.coerceIn(0, (doc.raw.size - 1).coerceAtLeast(0)),
+                )
+            } else {
+                doc
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) { storage.saveMultiSheetDocuments(updated) }
+        applyMultiSheetDocuments(docs = updated)
+    }
+
+    fun toggleFileColumnSelection(fileId: String, colIdx: Int) {
+        recordUserActivity()
+        val updated = _searchState.value.excelFiles.map { doc ->
+            if (doc.id == fileId) {
+                val nextCols = doc.selectedColumns.toMutableSet()
+                if (!nextCols.add(colIdx)) {
+                    nextCols.remove(colIdx)
+                }
+                doc.copy(selectedColumns = nextCols)
+            } else {
+                doc
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) { storage.saveMultiSheetDocuments(updated) }
+        applyMultiSheetDocuments(docs = updated)
+    }
+
+    fun clearFileColumnSelection(fileId: String) {
+        recordUserActivity()
+        val updated = _searchState.value.excelFiles.map { doc ->
+            if (doc.id == fileId) doc.copy(selectedColumns = emptySet()) else doc
+        }
+        viewModelScope.launch(Dispatchers.IO) { storage.saveMultiSheetDocuments(updated) }
+        applyMultiSheetDocuments(docs = updated)
+    }
+
+    fun selectGlobalFileFilter(fileId: String?) {
+        recordUserActivity()
+        _searchState.update { cur ->
+            val headers = UniversalExcelEngine.collectUniqueHeaderTitles(cur.excelFiles, fileId)
+            val validHeader = cur.activeHeaderFilter?.takeIf { h ->
+                headers.any { TexnonezaretEngine.foldText(it) == TexnonezaretEngine.foldText(h) }
+            }
+            recomputeUniversalOutcome(
+                cur.copy(
+                    activeFileFilterId = fileId,
+                    availableGlobalHeaders = headers,
+                    activeHeaderFilter = validHeader,
+                )
+            )
+        }
+    }
+
+    fun selectGlobalHeaderFilter(headerTitle: String?) {
+        recordUserActivity()
+        _searchState.update { cur ->
+            val next = if (cur.activeHeaderFilter == headerTitle) null else headerTitle
+            recomputeUniversalOutcome(cur.copy(activeHeaderFilter = next))
+        }
+    }
+
+    fun toggleManagedFilesExpanded() {
+        recordUserActivity()
+        _searchState.update { it.copy(managedFilesExpanded = !it.managedFilesExpanded) }
+    }
+
+    fun updateUniversalQuery(query: String) {
+        recordUserActivity()
+        _searchState.update { cur ->
+            recomputeUniversalOutcome(cur.copy(universalQuery = query))
         }
     }
 
@@ -870,14 +1168,23 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
             ThemeMode.LIGHT -> ThemeMode.DARK
             ThemeMode.DARK -> ThemeMode.SYSTEM
         }
-        storage.setThemeMode(nextMode)
-        _searchState.update { it.copy(themeMode = nextMode) }
+        selectThemeMode(nextMode)
+    }
+
+    fun selectThemeMode(mode: ThemeMode) {
+        recordUserActivity()
+        storage.setThemeMode(mode)
+        _searchState.update { it.copy(themeMode = mode) }
     }
 
     fun buildBackupJson(): String? {
         recordUserActivity()
-        if (!_securityState.value.isInterventionUnlocked) return null
+        if (config.requireInterventionPassword && !_securityState.value.isInterventionUnlocked) return null
         val cur = _searchState.value
+        if (config.enableUniversalMultiExcel) {
+            if (cur.excelFiles.isEmpty()) return null
+            return storage.serializeMultiBackupEnvelope(cur.excelFiles)
+        }
         if (cur.raw.isEmpty()) return null
         return storage.serializeBackupEnvelope(
             PersistedSheetData(
@@ -891,12 +1198,40 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
 
     fun importBackupUri(uri: Uri) {
         recordUserActivity()
-        if (!_securityState.value.isInterventionUnlocked) {
+        if (config.requireInterventionPassword && !_securityState.value.isInterventionUnlocked) {
             requestProtectedAction(PendingInterventionAction.ImportBackup)
             return
         }
         viewModelScope.launch {
             _searchState.update { it.copy(isLoadingFile = true, fileError = null, statusBanner = null) }
+            if (config.enableUniversalMultiExcel) {
+                val loadedDocs = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val bytes = getApplication<Application>().contentResolver
+                            .openInputStream(uri)?.use { readBoundedBytes(it, MAX_IMPORT_BYTES) }
+                            ?: throw IllegalStateException("Fayl oxunmadı")
+                        val jsonText = String(bytes, Charsets.UTF_8)
+                        storage.deserializeMultiSheetDocuments(jsonText)
+                            ?: throw IllegalStateException("Yanlış və ya zədələnmiş ehtiyat nüsxə faylı")
+                    }
+                }
+                loadedDocs.onSuccess { docs ->
+                    withContext(Dispatchers.IO) { storage.saveMultiSheetDocuments(docs) }
+                    applyMultiSheetDocuments(
+                        docs = docs,
+                        banner = "Ehtiyat nüsxədən ${docs.size} fayl bərpa olundu.",
+                        collapsePanel = true,
+                    )
+                }.onFailure {
+                    _searchState.update {
+                        it.copy(
+                            isLoadingFile = false,
+                            fileError = "Ehtiyat nüsxə faylı oxuna bilmədi və ya bütövlüyü pozulub.",
+                        )
+                    }
+                }
+                return@launch
+            }
             val loaded = withContext(Dispatchers.IO) {
                 runCatching {
                     val bytes = getApplication<Application>().contentResolver
@@ -945,12 +1280,30 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
         _vaultState.update { it.copy(vaultMessage = null, vaultError = null) }
     }
 
+    fun openStampSettings() {
+        recordUserActivity()
+        if (!config.allowPhotoStampCustomization) return
+        _vaultState.update { it.copy(showStampSettingsDialog = true) }
+    }
+
+    fun dismissStampSettings() {
+        _vaultState.update { it.copy(showStampSettingsDialog = false) }
+    }
+
+    fun updatePhotoStampConfig(newConfig: PhotoStampConfig) {
+        recordUserActivity()
+        if (!config.allowPhotoStampCustomization) return
+        storage.setPhotoStampConfig(newConfig)
+        _vaultState.update { it.copy(stampConfig = newConfig) }
+    }
+
     fun processAndSaveCapturedPhoto(
         tempFile: File,
         plateTagOverride: String? = null,
     ) {
         recordUserActivity()
         isExternalCapturePending = false
+        val activeStamp = _vaultState.value.stampConfig
         viewModelScope.launch {
             _vaultState.update {
                 it.copy(isProcessingPhoto = true, vaultError = null, vaultMessage = null)
@@ -959,37 +1312,58 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
                 runCatching {
                     val app = getApplication<Application>()
                     val capturedAt = System.currentTimeMillis()
-                    val fixDeferred = async { TntLocationHelper.acquireBestFix(app) }
+                    val fixDeferred = async {
+                        if (activeStamp.showCoordinates) TntLocationHelper.acquireBestFix(app) else null
+                    }
                     val fix = fixDeferred.await()
 
-                    val tsText = TntPhotoWatermarkFormatter.formatTimestamp(capturedAt)
-                    val stripCoord = TntPhotoWatermarkFormatter.formatCompactCoordinatesForStrip(
-                        latitude = fix?.latitude,
-                        longitude = fix?.longitude,
+                    val tsText = TntPhotoWatermarkFormatter.formatTimestampByConfig(
+                        epochMillis = capturedAt,
+                        showDate = activeStamp.showDate,
+                        showTime = activeStamp.showTime,
                     )
-                    val fullCoord = TntPhotoWatermarkFormatter.formatCoordinates(
-                        latitude = fix?.latitude,
-                        longitude = fix?.longitude,
-                        accuracyMeters = fix?.accuracyMeters,
-                    )
-                    val activePlate = (plateTagOverride ?: _searchState.value.plateQuery)
-                        .let { TexnonezaretEngine.normPlate(it) }
+                    val fullTsText = TntPhotoWatermarkFormatter.formatTimestamp(capturedAt)
+                    val stripCoord = if (activeStamp.showCoordinates) {
+                        TntPhotoWatermarkFormatter.formatCompactCoordinatesForStrip(
+                            latitude = fix?.latitude,
+                            longitude = fix?.longitude,
+                        )
+                    } else {
+                        ""
+                    }
+                    val fullCoord = if (activeStamp.showCoordinates) {
+                        TntPhotoWatermarkFormatter.formatCoordinates(
+                            latitude = fix?.latitude,
+                            longitude = fix?.longitude,
+                            accuracyMeters = fix?.accuracyMeters,
+                        )
+                    } else {
+                        "Koordinat gizlədilib"
+                    }
+                    val activeTag = if (config.enableUniversalMultiExcel) {
+                        (plateTagOverride ?: activeStamp.defaultCustomNote).trim()
+                    } else {
+                        (plateTagOverride ?: _searchState.value.plateQuery)
+                            .let { TexnonezaretEngine.normPlate(it) }
+                    }
 
                     val jpegBytes = TntPhotoProcessor.processAndStampPhoto(
                         sourceFile = tempFile,
                         timestampText = tsText,
                         coordinatesStripText = stripCoord,
-                        plateTag = activePlate,
+                        plateTag = activeTag,
+                        badgeText = config.brandBadge,
+                        stampConfig = activeStamp,
                     )
                     photoVault.saveStampedPhoto(
                         jpegBytes = jpegBytes,
                         capturedAtMillis = capturedAt,
-                        timestampText = tsText,
+                        timestampText = tsText.ifBlank { fullTsText },
                         latitude = fix?.latitude,
                         longitude = fix?.longitude,
                         accuracyMeters = fix?.accuracyMeters,
                         coordinatesText = fullCoord,
-                        plateTag = activePlate,
+                        plateTag = if (activeStamp.showCustomNote) activeTag else "",
                     )
                 }.also {
                     runCatching { if (tempFile.exists()) tempFile.delete() }
@@ -1003,7 +1377,7 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
                         photos = updated,
                         activeTab = TntBottomTab.GALLERY,
                         isProcessingPhoto = false,
-                        vaultMessage = "Şəkil şifrələndi və TNT qalereyasında saxlanıldı (${saved.timestampText}).",
+                        vaultMessage = "Şəkil şifrələndi və qorunan qalereyada saxlanıldı (${saved.timestampText}).",
                         vaultError = null,
                     )
                 }
@@ -1140,15 +1514,18 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
                     }
                     val lat = exif.latitude ?: fix?.latitude
                     val lon = exif.longitude ?: fix?.longitude
-                    val activePlate = _searchState.value.plateQuery
-                        .let { TexnonezaretEngine.normPlate(it) }
+                    val activeTag = if (config.enableUniversalMultiExcel) {
+                        _vaultState.value.stampConfig.defaultCustomNote.trim()
+                    } else {
+                        _searchState.value.plateQuery.let { TexnonezaretEngine.normPlate(it) }
+                    }
                     DraftImportedPhoto(
                         tempFile = tempFile,
                         capturedAtMillis = capturedAt,
                         timestampText = TntPhotoWatermarkFormatter.formatTimestamp(capturedAt),
                         latitudeText = lat?.let { String.format(Locale.US, "%.5f", it) }.orEmpty(),
                         longitudeText = lon?.let { String.format(Locale.US, "%.5f", it) }.orEmpty(),
-                        plateTag = activePlate,
+                        plateTag = activeTag,
                         hasExifTime = exif.timestampMillis != null,
                         hasExifGps = exif.latitude != null && exif.longitude != null,
                     )
@@ -1301,6 +1678,7 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
     ) {
         recordUserActivity()
         val draft = _vaultState.value.pendingGalleryImport ?: return
+        val activeStamp = _vaultState.value.stampConfig
         viewModelScope.launch {
             _vaultState.update {
                 it.copy(
@@ -1325,25 +1703,45 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
                     val lat = if (validCoords) rawLat else null
                     val lon = if (validCoords) rawLon else null
 
-                    val stripCoord = TntPhotoWatermarkFormatter.formatCompactCoordinatesForStrip(lat, lon)
-                    val fullCoord = TntPhotoWatermarkFormatter.formatCoordinates(lat, lon, null)
-                    val cleanTag = plateTag.trim().uppercase(Locale.ROOT).take(24)
+                    val stripCoord = if (activeStamp.showCoordinates) {
+                        TntPhotoWatermarkFormatter.formatCompactCoordinatesForStrip(lat, lon)
+                    } else {
+                        ""
+                    }
+                    val fullCoord = if (activeStamp.showCoordinates) {
+                        TntPhotoWatermarkFormatter.formatCoordinates(lat, lon, null)
+                    } else {
+                        "Koordinat gizlədilib"
+                    }
+                    val cleanTag = if (config.enableUniversalMultiExcel) {
+                        plateTag.trim().take(36)
+                    } else {
+                        plateTag.trim().uppercase(Locale.ROOT).take(24)
+                    }
+
+                    val stampedTs = TntPhotoWatermarkFormatter.filterTimestampTextByConfig(
+                        fullTimestampText = cleanTs,
+                        showDate = activeStamp.showDate,
+                        showTime = activeStamp.showTime,
+                    )
 
                     val stampedBytes = TntPhotoProcessor.processAndStampPhoto(
                         sourceFile = draft.tempFile,
-                        timestampText = cleanTs,
+                        timestampText = stampedTs,
                         coordinatesStripText = stripCoord,
                         plateTag = cleanTag,
+                        badgeText = config.brandBadge,
+                        stampConfig = activeStamp,
                     )
                     photoVault.saveStampedPhoto(
                         jpegBytes = stampedBytes,
                         capturedAtMillis = parsedEpoch,
-                        timestampText = cleanTs,
+                        timestampText = stampedTs.ifBlank { cleanTs },
                         latitude = lat,
                         longitude = lon,
                         accuracyMeters = null,
                         coordinatesText = fullCoord,
-                        plateTag = cleanTag,
+                        plateTag = if (activeStamp.showCustomNote) cleanTag else "",
                     )
                 }.also {
                     runCatching { if (draft.tempFile.exists()) draft.tempFile.delete() }
@@ -1382,16 +1780,28 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
                 runCatching {
                     val plainBytes = photoVault.loadDecryptedPhotoBytes(photo)
                         ?: throw IllegalStateException("Şəkil deşifrə edilə bilmədi.")
-                    val coverBytes = TntPhotoProcessor.createEncryptedShieldCoverJpeg(photo.timestampText)
+                    val coverBytes = TntPhotoProcessor.createEncryptedShieldCoverJpeg(
+                        timestampText = photo.timestampText,
+                        badgeText = config.brandBadge,
+                    )
                     val encryptedJpg = TntEncryptedJpgCodec.encodeEncryptedJpgEnvelope(
                         coverJpegBytes = coverBytes,
                         photo = photo,
                         stampedJpegBytes = plainBytes,
                         password = password,
                     )
-                    val fileName = TntPhotoExporter.buildExportFileName(photo, encrypted = true)
+                    val fileName = TntPhotoExporter.buildExportFileName(
+                        photo = photo,
+                        encrypted = true,
+                        brandPrefix = config.brandBadge,
+                    )
                     val savedPath = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        TntPhotoExporter.saveEncryptedJpgToDownloadsApi29Plus(app, fileName, encryptedJpg)
+                        TntPhotoExporter.saveEncryptedJpgToDownloadsApi29Plus(
+                            context = app,
+                            fileName = fileName,
+                            encryptedJpgBytes = encryptedJpg,
+                            folderName = config.exportSubdirName,
+                        )
                     } else {
                         null
                     }
@@ -1461,7 +1871,10 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
             val app = getApplication<Application>()
             val plainBytes = photoVault.loadDecryptedPhotoBytes(photo) ?: return@runCatching null
             val outBytes = if (encrypted) {
-                val coverBytes = TntPhotoProcessor.createEncryptedShieldCoverJpeg(photo.timestampText)
+                val coverBytes = TntPhotoProcessor.createEncryptedShieldCoverJpeg(
+                    timestampText = photo.timestampText,
+                    badgeText = config.brandBadge,
+                )
                 TntEncryptedJpgCodec.encodeEncryptedJpgEnvelope(
                     coverJpegBytes = coverBytes,
                     photo = photo,
@@ -1471,7 +1884,11 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
             } else {
                 plainBytes
             }
-            val fileName = TntPhotoExporter.buildExportFileName(photo, encrypted = encrypted)
+            val fileName = TntPhotoExporter.buildExportFileName(
+                photo = photo,
+                encrypted = encrypted,
+                brandPrefix = config.brandBadge,
+            )
             TntPhotoExporter.writeShareTempJpg(app, fileName, outBytes)
         }.getOrNull()
     }
@@ -1544,6 +1961,42 @@ class TexnonezaretViewModel(application: Application) : AndroidViewModel(applica
             overdue = overdue,
             none = none,
         )
+    }
+
+    private fun applyMultiSheetDocuments(
+        docs: List<ExcelFileDocument>,
+        banner: String? = null,
+        activeFileFilterOverride: String? = _searchState.value.activeFileFilterId,
+        collapsePanel: Boolean? = null,
+    ) {
+        _searchState.update { cur ->
+            val validFileId = activeFileFilterOverride?.takeIf { id -> docs.any { it.id == id } }
+            val headers = UniversalExcelEngine.collectUniqueHeaderTitles(docs, validFileId)
+            val validHeader = cur.activeHeaderFilter?.takeIf { h ->
+                headers.any { TexnonezaretEngine.foldText(it) == TexnonezaretEngine.foldText(h) }
+            }
+            val next = cur.copy(
+                isLoadingFile = false,
+                fileError = null,
+                statusBanner = banner ?: cur.statusBanner,
+                excelFiles = docs,
+                activeFileFilterId = validFileId,
+                availableGlobalHeaders = headers,
+                activeHeaderFilter = validHeader,
+                managedFilesExpanded = collapsePanel?.let { !it } ?: cur.managedFilesExpanded,
+            )
+            recomputeUniversalOutcome(next)
+        }
+    }
+
+    private fun recomputeUniversalOutcome(state: SearchUiState): SearchUiState {
+        val outcome = UniversalExcelEngine.searchAcrossFiles(
+            files = state.excelFiles,
+            query = state.universalQuery,
+            activeFileFilterId = state.activeFileFilterId,
+            activeHeaderFilter = state.activeHeaderFilter,
+        )
+        return state.copy(universalOutcome = outcome)
     }
 
     private fun recomputeOutcome(state: SearchUiState): SearchUiState {

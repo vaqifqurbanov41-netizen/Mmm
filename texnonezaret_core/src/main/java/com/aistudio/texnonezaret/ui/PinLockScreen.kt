@@ -73,6 +73,9 @@ fun PinLockScreen(
     onBackToSetup: () -> Unit,
     onCancelChange: () -> Unit,
     onConfirmResetWithPassword: (String, Boolean) -> Boolean,
+    brandBadge: String = "TNT",
+    requireInterventionPassword: Boolean = true,
+    onConfirmResetWithoutPassword: () -> Boolean = { false },
 ) {
     val extra = LocalTexnoColors.current
     var showResetDialog by remember { mutableStateOf(false) }
@@ -87,7 +90,37 @@ fun PinLockScreen(
         }
     }
 
-    if (showResetDialog) {
+    if (showResetDialog && !requireInterventionPassword) {
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = { Text("PIN-i sıfırla") },
+            text = {
+                Text(
+                    text = "4 rəqəmli PIN-i unutmusunuzsa, məxfilik üçün yaddaşdakı cədvəl və qorunan qalereya şəkilləri təmizlənəcək və yeni PIN təyin edə biləcəksiniz.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = extra.muted,
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (onConfirmResetWithoutPassword()) {
+                            showResetDialog = false
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = extra.brand),
+                    modifier = Modifier.testTag("confirm_passwordless_pin_reset_btn"),
+                ) {
+                    Text("Sıfırla və yeni PIN yarat")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) {
+                    Text("Ləğv et")
+                }
+            },
+        )
+    } else if (showResetDialog) {
         var masterPassword by remember { mutableStateOf("") }
         var showPassword by remember { mutableStateOf(false) }
         var wipeData by remember { mutableStateOf(false) }
@@ -207,7 +240,7 @@ fun PinLockScreen(
                     color = extra.brand,
                 ) {
                     Text(
-                        text = "TNT",
+                        text = brandBadge,
                         color = extra.brandInk,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp,
@@ -381,7 +414,11 @@ fun PinLockScreen(
                             modifier = Modifier.testTag("pin_reset_btn"),
                         ) {
                             Text(
-                                text = "PIN-i unutmusunuz? (Müdaxilə parolu ilə sıfırla)",
+                                text = if (requireInterventionPassword) {
+                                    "PIN-i unutmusunuz? (Müdaxilə parolu ilə sıfırla)"
+                                } else {
+                                    "PIN-i unutmusunuz? (Məlumatları sıfırla)"
+                                },
                                 color = extra.muted,
                                 style = MaterialTheme.typography.bodySmall,
                                 textDecoration = TextDecoration.Underline,

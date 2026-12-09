@@ -2,6 +2,7 @@ package com.aistudio.texnonezaret.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.view.WindowManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.EnhancedEncryption
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -67,6 +70,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.aistudio.texnonezaret.data.TntCapturedPhoto
 import com.aistudio.texnonezaret.ui.theme.LocalTexnoColors
 import kotlinx.coroutines.Dispatchers
@@ -99,6 +104,12 @@ fun TntPhotoGalleryScreen(
     onCancelEncryptedImportPassword: () -> Unit,
     onLoadPhotoBytes: suspend (TntCapturedPhoto) -> ByteArray?,
     modifier: Modifier = Modifier,
+    brandBadge: String = "TNT",
+    exportSubdirName: String = "TNT",
+    enforceSecureScreen: Boolean = true,
+    allowPhotoStampCustomization: Boolean = false,
+    onOpenStampSettings: () -> Unit = {},
+    neutralNoteMode: Boolean = false,
 ) {
     val extra = LocalTexnoColors.current
     var pendingDeletePhoto by remember { mutableStateOf<TntCapturedPhoto?>(null) }
@@ -145,6 +156,7 @@ fun TntPhotoGalleryScreen(
                 onDownloadEncryptedJpg(downloadTarget, password)
             },
             onDismiss = { pendingDownloadPhoto = null },
+            exportSubdirName = exportSubdirName,
         )
     }
 
@@ -157,6 +169,7 @@ fun TntPhotoGalleryScreen(
                 onSharePhoto(shareTarget, encrypted, password)
             },
             onDismiss = { pendingSharePhoto = null },
+            brandBadge = brandBadge,
         )
     }
 
@@ -167,6 +180,8 @@ fun TntPhotoGalleryScreen(
             onRequestGpsRefresh = onRequestRefreshDraftGps,
             onConfirm = onConfirmGalleryImport,
             onDismiss = onCancelGalleryImport,
+            brandBadge = brandBadge,
+            neutralNoteMode = neutralNoteMode,
         )
     }
 
@@ -176,6 +191,7 @@ fun TntPhotoGalleryScreen(
             prompt = unlockPrompt,
             onSubmitPassword = onSubmitEncryptedImportPassword,
             onDismiss = onCancelEncryptedImportPassword,
+            brandBadge = brandBadge,
         )
     }
 
@@ -188,6 +204,7 @@ fun TntPhotoGalleryScreen(
             onRequestShare = { pendingSharePhoto = previewPhoto },
             onRequestDelete = { pendingDeletePhoto = previewPhoto },
             onDismiss = onClosePhoto,
+            enforceSecureScreen = enforceSecureScreen,
         )
     }
 
@@ -303,6 +320,63 @@ fun TntPhotoGalleryScreen(
                                 overflow = TextOverflow.Ellipsis,
                                 fontWeight = FontWeight.SemiBold,
                             )
+                        }
+                    }
+
+                    if (allowPhotoStampCustomization) {
+                        val activeLabels = buildList {
+                            val cfg = vaultState.stampConfig
+                            if (cfg.showDate) add("Tarix")
+                            if (cfg.showTime) add("Saat")
+                            if (cfg.showCoordinates) add("GPS")
+                            if (cfg.showCustomNote) add("Qeyd")
+                            if (cfg.showBadge) add(brandBadge)
+                        }
+                        Surface(
+                            onClick = onOpenStampSettings,
+                            shape = RoundedCornerShape(10.dp),
+                            color = extra.bg,
+                            border = BorderStroke(1.dp, if (extra.isVip) extra.brand.copy(alpha = 0.55f) else extra.line),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("gallery_stamp_settings_btn"),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Tune,
+                                        contentDescription = null,
+                                        tint = extra.brand,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Text(
+                                        text = if (activeLabels.isEmpty()) {
+                                            "Alt yazı: Söndürülüb"
+                                        } else {
+                                            "Alt yazı: ${activeLabels.joinToString(" · ")}"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = extra.ink,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Text(
+                                    text = "Seç",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = extra.brand,
+                                )
+                            }
                         }
                     }
 
@@ -463,6 +537,7 @@ fun TntPhotoGalleryScreen(
                     onRequestDownload = { pendingDownloadPhoto = photo },
                     onRequestShare = { pendingSharePhoto = photo },
                     onRequestDelete = { pendingDeletePhoto = photo },
+                    neutralNoteMode = neutralNoteMode,
                 )
             }
         }
@@ -477,6 +552,7 @@ private fun TntVaultPhotoCard(
     onRequestDownload: () -> Unit,
     onRequestShare: () -> Unit,
     onRequestDelete: () -> Unit,
+    neutralNoteMode: Boolean = false,
 ) {
     val extra = LocalTexnoColors.current
     val decodedBitmap by produceState<ImageBitmap?>(initialValue = null, key1 = photo.id) {
@@ -564,7 +640,7 @@ private fun TntVaultPhotoCard(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.DirectionsCar,
+                                    imageVector = if (neutralNoteMode) Icons.Filled.EditNote else Icons.Filled.DirectionsCar,
                                     contentDescription = null,
                                     tint = extra.okText,
                                     modifier = Modifier.size(13.dp),
@@ -657,6 +733,7 @@ private fun TntPhotoLightboxDialog(
     onRequestShare: () -> Unit,
     onRequestDelete: () -> Unit,
     onDismiss: () -> Unit,
+    enforceSecureScreen: Boolean = true,
 ) {
     val extra = LocalTexnoColors.current
     var scale by remember(photo.id) { mutableFloatStateOf(1f) }
@@ -676,6 +753,19 @@ private fun TntPhotoLightboxDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+        LaunchedEffect(dialogWindow, enforceSecureScreen) {
+            if (dialogWindow != null) {
+                if (enforceSecureScreen) {
+                    dialogWindow.setFlags(
+                        WindowManager.LayoutParams.FLAG_SECURE,
+                        WindowManager.LayoutParams.FLAG_SECURE,
+                    )
+                } else {
+                    dialogWindow.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()

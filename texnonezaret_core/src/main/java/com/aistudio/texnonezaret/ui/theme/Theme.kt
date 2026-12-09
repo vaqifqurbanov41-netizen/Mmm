@@ -33,6 +33,7 @@ data class TexnoColors(
     val warnBg: Color,
     val badText: Color,
     val badBg: Color,
+    val isVip: Boolean = false,
 )
 
 private val LightTexnoColors = TexnoColors(
@@ -71,6 +72,44 @@ private val DarkTexnoColors = TexnoColors(
     badBg = Color(0xFF46201D),
 )
 
+private val LightVipColors = TexnoColors(
+    bg = Color(0xFFF4F1EA),
+    surface = Color(0xFFFFFDF9),
+    ink = Color(0xFF13161F),
+    muted = Color(0xFF606470),
+    line = Color(0xFFDDD3BC),
+    brand = Color(0xFF9C7516),
+    brandInk = Color(0xFFFFFFFF),
+    plateBg = Color(0xFFFFFFFF),
+    plateLine = Color(0xFF9C7516),
+    okText = Color(0xFF1E6B47),
+    okBg = Color(0xFFDFF3E8),
+    warnText = Color(0xFF7C5600),
+    warnBg = Color(0xFFFBF0CC),
+    badText = Color(0xFFA62626),
+    badBg = Color(0xFFFADDDD),
+    isVip = true,
+)
+
+private val DarkVipColors = TexnoColors(
+    bg = Color(0xFF0B0D13),
+    surface = Color(0xFF151923),
+    ink = Color(0xFFF5F1E6),
+    muted = Color(0xFF9CA2B2),
+    line = Color(0xFF2D303C),
+    brand = Color(0xFFD4AF37),
+    brandInk = Color(0xFF12141B),
+    plateBg = Color(0xFF1B202D),
+    plateLine = Color(0xFFD4AF37),
+    okText = Color(0xFF7ADCA7),
+    okBg = Color(0xFF142D23),
+    warnText = Color(0xFFF1CA6A),
+    warnBg = Color(0xFF332811),
+    badText = Color(0xFFF29B9B),
+    badBg = Color(0xFF3A1B1D),
+    isVip = true,
+)
+
 val LocalTexnoColors = staticCompositionLocalOf { LightTexnoColors }
 
 private val LightColorScheme = lightColorScheme(
@@ -102,6 +141,38 @@ private val DarkColorScheme = darkColorScheme(
     onSurfaceVariant = DarkTexnoColors.muted,
     outline = DarkTexnoColors.line,
     error = DarkTexnoColors.badText,
+    onError = Color(0xFF2C0B09),
+)
+
+private val LightVipColorScheme = lightColorScheme(
+    primary = LightVipColors.brand,
+    onPrimary = LightVipColors.brandInk,
+    secondary = Color(0xFF263044),
+    onSecondary = Color.White,
+    background = LightVipColors.bg,
+    onBackground = LightVipColors.ink,
+    surface = LightVipColors.surface,
+    onSurface = LightVipColors.ink,
+    surfaceVariant = Color(0xFFEDE7D8),
+    onSurfaceVariant = LightVipColors.muted,
+    outline = LightVipColors.line,
+    error = LightVipColors.badText,
+    onError = Color.White,
+)
+
+private val DarkVipColorScheme = darkColorScheme(
+    primary = DarkVipColors.brand,
+    onPrimary = DarkVipColors.brandInk,
+    secondary = Color(0xFFE5C76B),
+    onSecondary = Color(0xFF14161F),
+    background = DarkVipColors.bg,
+    onBackground = DarkVipColors.ink,
+    surface = DarkVipColors.surface,
+    onSurface = DarkVipColors.ink,
+    surfaceVariant = Color(0xFF1D2230),
+    onSurfaceVariant = DarkVipColors.muted,
+    outline = DarkVipColors.line,
+    error = DarkVipColors.badText,
     onError = Color(0xFF2C0B09),
 )
 
@@ -142,6 +213,7 @@ private val TexnoTypography = Typography(
 @Composable
 fun TexnonezaretTheme(
     themeMode: ThemeMode,
+    useVipTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
@@ -149,8 +221,16 @@ fun TexnonezaretTheme(
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
     }
-    val extra = if (dark) DarkTexnoColors else LightTexnoColors
-    val scheme = if (dark) DarkColorScheme else LightColorScheme
+    val extra = if (useVipTheme) {
+        if (dark) DarkVipColors else LightVipColors
+    } else {
+        if (dark) DarkTexnoColors else LightTexnoColors
+    }
+    val scheme = if (useVipTheme) {
+        if (dark) DarkVipColorScheme else LightVipColorScheme
+    } else {
+        if (dark) DarkColorScheme else LightColorScheme
+    }
 
     CompositionLocalProvider(LocalTexnoColors provides extra) {
         MaterialTheme(

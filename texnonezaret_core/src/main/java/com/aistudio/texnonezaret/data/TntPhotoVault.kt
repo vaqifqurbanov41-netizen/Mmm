@@ -62,7 +62,37 @@ data class TntLocationFix(
     val accuracyMeters: Float?,
 )
 
+data class PhotoStampConfig(
+    val showDate: Boolean = true,
+    val showTime: Boolean = true,
+    val showCoordinates: Boolean = true,
+    val showCustomNote: Boolean = true,
+    val showBadge: Boolean = true,
+    val defaultCustomNote: String = "",
+) {
+    val hasAnyBottomStamp: Boolean
+        get() = showDate || showTime || showCoordinates || showCustomNote || showBadge
+}
+
 object TntPhotoWatermarkFormatter {
+
+    fun formatDateOnly(
+        epochMillis: Long,
+        timeZone: TimeZone = TimeZone.getDefault(),
+    ): String {
+        val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.US)
+        sdf.timeZone = timeZone
+        return sdf.format(Date(epochMillis))
+    }
+
+    fun formatTimeOnly(
+        epochMillis: Long,
+        timeZone: TimeZone = TimeZone.getDefault(),
+    ): String {
+        val sdf = SimpleDateFormat("HH:mm:ss", Locale.US)
+        sdf.timeZone = timeZone
+        return sdf.format(Date(epochMillis))
+    }
 
     fun formatTimestamp(
         epochMillis: Long,
@@ -71,6 +101,63 @@ object TntPhotoWatermarkFormatter {
         val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US)
         sdf.timeZone = timeZone
         return sdf.format(Date(epochMillis))
+    }
+
+    fun formatTimestampByConfig(
+        epochMillis: Long,
+        showDate: Boolean,
+        showTime: Boolean,
+        timeZone: TimeZone = TimeZone.getDefault(),
+    ): String = when {
+        showDate && showTime -> formatTimestamp(epochMillis, timeZone)
+        showDate -> formatDateOnly(epochMillis, timeZone)
+        showTime -> formatTimeOnly(epochMillis, timeZone)
+        else -> ""
+    }
+
+    fun filterTimestampTextByConfig(
+        fullTimestampText: String,
+        showDate: Boolean,
+        showTime: Boolean,
+    ): String {
+        if (showDate && showTime) return fullTimestampText.trim()
+        if (!showDate && !showTime) return ""
+        val parts = fullTimestampText.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        return when {
+            parts.size >= 2 -> if (showDate) parts[0] else parts[1]
+            parts.size == 1 -> {
+                val p = parts[0]
+                val looksLikeTime = p.contains(':') && !p.contains('/') && !p.contains('.')
+                if (looksLikeTime) {
+                    if (showTime) p else ""
+                } else {
+                    if (showDate) p else ""
+                }
+            }
+            else -> ""
+        }
+    }
+
+    fun buildPreviewSegments(
+        stampConfig: PhotoStampConfig,
+        badgeText: String,
+        timestampText: String,
+        coordinatesStripText: String,
+        customNote: String,
+    ): List<String> {
+        val timeSeg = filterTimestampTextByConfig(
+            fullTimestampText = timestampText,
+            showDate = stampConfig.showDate,
+            showTime = stampConfig.showTime,
+        )
+        val coordSeg = if (stampConfig.showCoordinates) coordinatesStripText.trim() else ""
+        val noteSeg = if (stampConfig.showCustomNote) {
+            customNote.trim().ifBlank { stampConfig.defaultCustomNote.trim() }
+        } else {
+            ""
+        }
+        val badgeSeg = if (stampConfig.showBadge) badgeText.trim() else ""
+        return listOf(timeSeg, coordSeg, noteSeg, badgeSeg).filter { it.isNotEmpty() }
     }
 
     fun formatCoordinates(
@@ -258,7 +345,10 @@ object TntPhotoProcessor {
         }.getOrDefault(ExifPhotoHints())
     }
 
-    fun createEncryptedShieldCoverJpeg(timestampText: String): ByteArray {
+    fun createEncryptedShieldCoverJpeg(
+        timestampText: String,
+        badgeText: String = "TNT",
+    ): ByteArray {
         val w = 720
         val h = 480
         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -284,7 +374,7 @@ object TntPhotoProcessor {
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             textSize = 30f
         }
-        canvas.drawText("TNT", w / 2f, 129f, titlePaint)
+        canvas.drawText(badgeText, w / 2f, 129f, titlePaint)
 
         titlePaint.textSize = 28f
         canvas.drawText("ŞİFRƏLİ ŞƏKİL (AES-256)", w / 2f, 224f, titlePaint)
@@ -295,7 +385,7 @@ object TntPhotoProcessor {
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             textSize = 20f
         }
-        canvas.drawText("Məzmun şifrələnib. Açmaq üçün TNT proqramından istifadə edin.", w / 2f, 274f, subPaint)
+        canvas.drawText("Məzmun şifrələnib. Açmaq üçün proqramdan istifadə edin.", w / 2f, 274f, subPaint)
 
         val timePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.rgb(143, 214, 155)
@@ -317,16 +407,40 @@ object TntPhotoProcessor {
         timestampText: String,
         coordinatesStripText: String,
         plateTag: String,
+        badgeText: String = "TNT",
+        stampConfig: PhotoStampConfig = PhotoStampConfig(),
     ): ByteArray {
         val rawBmp = decodeScaledBitmap(sourceFile)
             ?: throw IllegalStateException("Şəkil emal edilə bilmədi")
         val orientedBmp = applyExifOrientation(sourceFile, rawBmp)
-        val stampedBmp = drawTelemetryStripBelow(
-            source = orientedBmp,
-            timestampText = timestampText,
-            coordinatesStripText = coordinatesStripText,
-            plateTag = plateTag.trim(),
+        val effectiveTime = TntPhotoWatermarkFormatter.filterTimestampTextByConfig(
+            fullTimestampText = timestampText,
+            showDate = stampConfig.showDate,
+            showTime = stampConfig.showTime,
         )
+        val effectiveCoords = if (stampConfig.showCoordinates) coordinatesStripText else ""
+        val effectiveNote = if (stampConfig.showCustomNote) {
+            plateTag.trim().ifBlank { stampConfig.defaultCustomNote.trim() }
+        } else {
+            ""
+        }
+        val effectiveBadge = if (stampConfig.showBadge) badgeText else ""
+
+        val stampedBmp = if (effectiveTime.isBlank() &&
+            effectiveCoords.isBlank() &&
+            effectiveNote.isBlank() &&
+            effectiveBadge.isBlank()
+        ) {
+            orientedBmp
+        } else {
+            drawTelemetryStripBelow(
+                source = orientedBmp,
+                timestampText = effectiveTime,
+                coordinatesStripText = effectiveCoords,
+                plateTag = effectiveNote,
+                badgeText = effectiveBadge,
+            )
+        }
         if (orientedBmp !== stampedBmp && !orientedBmp.isRecycled) {
             orientedBmp.recycle()
         }
@@ -396,6 +510,7 @@ object TntPhotoProcessor {
         timestampText: String,
         coordinatesStripText: String,
         plateTag: String,
+        badgeText: String = "TNT",
     ): Bitmap {
         val w = source.width
         val h = source.height
@@ -419,23 +534,22 @@ object TntPhotoProcessor {
         val padX = (w * 0.022f).coerceAtLeast(14f)
         val availableWidth = (w - padX * 2f).coerceAtLeast(100f)
 
-        val leftSeg = timestampText
-        val midSeg = coordinatesStripText
-        val plateSeg = plateTag
-        val badgeSeg = "TNT"
+        val segments = listOf(timestampText, coordinatesStripText, plateTag, badgeText)
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+        if (segments.isEmpty()) return result
 
-        val baseSegments = listOf(leftSeg, midSeg, plateSeg, badgeSeg).filter { it.isNotBlank() }
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
             textSize = (stripHeight * 0.44f).coerceIn(14f, 36f)
         }
 
-        // Ensure all telemetry segments fit horizontally without colliding
+        // Ensure all active telemetry segments fit horizontally without colliding
         val minGap = (w * 0.025f).coerceAtLeast(12f)
         while (textPaint.textSize > 11f) {
-            val totalTextW = baseSegments.sumOf { textPaint.measureText(it).toDouble() }.toFloat()
-            val totalNeed = totalTextW + minGap * (baseSegments.size - 1).coerceAtLeast(0)
+            val totalTextW = segments.sumOf { textPaint.measureText(it).toDouble() }.toFloat()
+            val totalNeed = totalTextW + minGap * (segments.size - 1).coerceAtLeast(0)
             if (totalNeed <= availableWidth) break
             textPaint.textSize -= 1f
         }
@@ -443,40 +557,60 @@ object TntPhotoProcessor {
         val fm = textPaint.fontMetrics
         val baselineY = h + stripHeight / 2f - (fm.ascent + fm.descent) / 2f
 
-        // Left: date + exact time
-        textPaint.textAlign = Paint.Align.LEFT
-        canvas.drawText(leftSeg, padX, baselineY, textPaint)
-
-        // Right: TNT badge
-        textPaint.textAlign = Paint.Align.RIGHT
-        canvas.drawText(badgeSeg, w - padX, baselineY, textPaint)
-
-        // Middle-left & optional plate tag cleanly spaced between timestamp and badge
-        val leftEnd = padX + textPaint.measureText(leftSeg) + minGap
-        val rightStart = (w - padX) - textPaint.measureText(badgeSeg) - minGap
-
-        if (plateSeg.isNotBlank() && rightStart - leftEnd > 40f) {
-            textPaint.textAlign = Paint.Align.RIGHT
-            canvas.drawText(plateSeg, rightStart, baselineY, textPaint)
-            val midAvailableCenter = (leftEnd + (rightStart - textPaint.measureText(plateSeg) - minGap)) / 2f
-            if (midAvailableCenter > leftEnd) {
+        when (segments.size) {
+            1 -> {
                 textPaint.textAlign = Paint.Align.CENTER
-                canvas.drawText(midSeg, midAvailableCenter, baselineY, textPaint)
+                canvas.drawText(segments[0], w / 2f, baselineY, textPaint)
             }
-        } else if (rightStart > leftEnd) {
-            textPaint.textAlign = Paint.Align.CENTER
-            canvas.drawText(midSeg, (leftEnd + rightStart) / 2f, baselineY, textPaint)
+            2 -> {
+                textPaint.textAlign = Paint.Align.LEFT
+                canvas.drawText(segments[0], padX, baselineY, textPaint)
+                textPaint.textAlign = Paint.Align.RIGHT
+                canvas.drawText(segments[1], w - padX, baselineY, textPaint)
+            }
+            3 -> {
+                textPaint.textAlign = Paint.Align.LEFT
+                canvas.drawText(segments[0], padX, baselineY, textPaint)
+                textPaint.textAlign = Paint.Align.RIGHT
+                canvas.drawText(segments[2], w - padX, baselineY, textPaint)
+                val leftEnd = padX + textPaint.measureText(segments[0]) + minGap
+                val rightStart = (w - padX) - textPaint.measureText(segments[2]) - minGap
+                if (rightStart > leftEnd) {
+                    textPaint.textAlign = Paint.Align.CENTER
+                    canvas.drawText(segments[1], (leftEnd + rightStart) / 2f, baselineY, textPaint)
+                }
+            }
+            else -> {
+                textPaint.textAlign = Paint.Align.LEFT
+                canvas.drawText(segments[0], padX, baselineY, textPaint)
+                textPaint.textAlign = Paint.Align.RIGHT
+                canvas.drawText(segments[3], w - padX, baselineY, textPaint)
+                val leftEnd = padX + textPaint.measureText(segments[0]) + minGap
+                val rightStart = (w - padX) - textPaint.measureText(segments[3]) - minGap
+                if (rightStart - leftEnd > 40f) {
+                    textPaint.textAlign = Paint.Align.RIGHT
+                    canvas.drawText(segments[2], rightStart, baselineY, textPaint)
+                    val midAvailableCenter = (leftEnd + (rightStart - textPaint.measureText(segments[2]) - minGap)) / 2f
+                    if (midAvailableCenter > leftEnd) {
+                        textPaint.textAlign = Paint.Align.CENTER
+                        canvas.drawText(segments[1], midAvailableCenter, baselineY, textPaint)
+                    }
+                }
+            }
         }
 
         return result
     }
 }
 
-class TntPhotoVault(context: Context) {
+class TntPhotoVault(
+    context: Context,
+    private val vaultDirName: String = VAULT_DIR_NAME,
+) {
 
     private val appContext = context.applicationContext
     private val vaultDir: File
-        get() = File(appContext.filesDir, VAULT_DIR_NAME).apply { mkdirs() }
+        get() = File(appContext.filesDir, vaultDirName).apply { mkdirs() }
     private val indexFile: File
         get() = File(vaultDir, INDEX_FILE_NAME)
 
@@ -811,9 +945,13 @@ object TntEncryptedJpgCodec {
 
 object TntPhotoExporter {
 
-    fun buildExportFileName(photo: TntCapturedPhoto, encrypted: Boolean): String {
+    fun buildExportFileName(
+        photo: TntCapturedPhoto,
+        encrypted: Boolean,
+        brandPrefix: String = "TNT",
+    ): String {
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date(photo.capturedAtMillis))
-        val prefix = if (encrypted) "TNT_Sifreli" else "TNT_Foto"
+        val prefix = if (encrypted) "${brandPrefix}_Sifreli" else "${brandPrefix}_Foto"
         return "${prefix}_$stamp.jpg"
     }
 
@@ -845,13 +983,14 @@ object TntPhotoExporter {
         context: Context,
         fileName: String,
         encryptedJpgBytes: ByteArray,
+        folderName: String = "TNT",
     ): String? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, fileName)
             put(MediaStore.Downloads.MIME_TYPE, "image/jpeg")
-            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/TNT")
+            put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$folderName")
             put(MediaStore.Downloads.IS_PENDING, 1)
         }
         val itemUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
@@ -863,7 +1002,7 @@ object TntPhotoExporter {
             values.clear()
             values.put(MediaStore.Downloads.IS_PENDING, 0)
             resolver.update(itemUri, values, null, null)
-            "Downloads/TNT/$fileName"
+            "Downloads/$folderName/$fileName"
         } catch (e: Throwable) {
             runCatching { resolver.delete(itemUri, null, null) }
             throw e

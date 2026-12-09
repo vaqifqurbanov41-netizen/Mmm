@@ -24,6 +24,7 @@ android {
 
     val activePreviewApp = (project.findProperty("activeApp") as String?) ?: "aqromeslehet"
     buildConfigField("boolean", "PREVIEW_TEXNONEZARET", (activePreviewApp == "texnonezaret").toString())
+    buildConfigField("boolean", "PREVIEW_TEXNOBAXIS", (activePreviewApp == "texnobaxis").toString())
     buildConfigField("boolean", "PREVIEW_TESTBAZA", (activePreviewApp == "testbaza").toString())
   }
 

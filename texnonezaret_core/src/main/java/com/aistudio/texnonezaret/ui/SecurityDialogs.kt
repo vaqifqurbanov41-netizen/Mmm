@@ -25,8 +25,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Screenshot
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -34,6 +38,8 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -61,6 +67,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.aistudio.texnonezaret.data.PhotoStampConfig
+import com.aistudio.texnonezaret.data.ThemeMode
 import com.aistudio.texnonezaret.security.SecurityIntegrityReport
 import com.aistudio.texnonezaret.ui.theme.LocalTexnoColors
 
@@ -535,3 +543,310 @@ fun TamperLockScreen(
         }
     }
 }
+
+@Composable
+fun TntSettingsDialog(
+    report: SecurityIntegrityReport?,
+    allowScreenshots: Boolean,
+    onToggleAllowScreenshots: (Boolean) -> Unit,
+    immediateBgLock: Boolean,
+    onToggleImmediateBgLock: (Boolean) -> Unit,
+    themeMode: ThemeMode,
+    onSelectThemeMode: (ThemeMode) -> Unit,
+    onChangePin: () -> Unit,
+    onLockApp: () -> Unit,
+    onDismiss: () -> Unit,
+    allowPhotoStampCustomization: Boolean = false,
+    stampConfig: PhotoStampConfig? = null,
+    onOpenStampSettings: () -> Unit = {},
+) {
+    val extra = LocalTexnoColors.current
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Filled.Settings,
+                contentDescription = null,
+                tint = extra.brand,
+                modifier = Modifier.size(30.dp),
+            )
+        },
+        title = {
+            Text(
+                text = "Tənzimləmələr",
+                style = MaterialTheme.typography.titleMedium,
+            )
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (allowScreenshots) extra.warnBg else extra.okBg,
+                    border = BorderStroke(1.dp, extra.line),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Screenshot,
+                                contentDescription = null,
+                                tint = if (allowScreenshots) extra.warnText else extra.okText,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Column {
+                                Text(
+                                    text = "Ekran şəkli çəkməyə icazə ver",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = extra.ink,
+                                )
+                                Text(
+                                    text = if (allowScreenshots) {
+                                        "Açıqdır: Ekran şəkli və ekran yazısı çəkmək olar"
+                                    } else {
+                                        "Bağlıdır: Ekran qorunur (Screenshot qadağandır)"
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (allowScreenshots) extra.warnText else extra.okText,
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = allowScreenshots,
+                            onCheckedChange = onToggleAllowScreenshots,
+                            modifier = Modifier.testTag("switch_allow_screenshots"),
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = extra.bg,
+                    border = BorderStroke(1.dp, extra.line),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Arxa plana keçəndə dərhal PIN kilidi",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = extra.ink,
+                            )
+                            Text(
+                                text = "Tətbiqdən çıxan kimi PIN soruşulsun",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = extra.muted,
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = immediateBgLock,
+                            onCheckedChange = onToggleImmediateBgLock,
+                            modifier = Modifier.testTag("switch_immediate_bg_lock"),
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = extra.bg,
+                    border = BorderStroke(1.dp, extra.line),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    ) {
+                        Text(
+                            text = "Görünüş (Tema)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = extra.ink,
+                        )
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            listOf(
+                                ThemeMode.SYSTEM to "Sistem",
+                                ThemeMode.LIGHT to "İşıqlı",
+                                ThemeMode.DARK to "Qaranlıq",
+                            ).forEach { (mode, label) ->
+                                FilterChip(
+                                    selected = themeMode == mode,
+                                    onClick = { onSelectThemeMode(mode) },
+                                    label = {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelMedium,
+                                        )
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = extra.brand,
+                                        selectedLabelColor = extra.brandInk,
+                                    ),
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                if (allowPhotoStampCustomization) {
+                    val activeLabels = buildList {
+                        val cfg = stampConfig ?: PhotoStampConfig()
+                        if (cfg.showDate) add("Tarix")
+                        if (cfg.showTime) add("Saat")
+                        if (cfg.showCoordinates) add("GPS")
+                        if (cfg.showCustomNote) add("Qeyd")
+                        if (cfg.showBadge) add("Nişan")
+                    }
+                    Surface(
+                        onClick = {
+                            onDismiss()
+                            onOpenStampSettings()
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        color = extra.bg,
+                        border = BorderStroke(1.dp, if (extra.isVip) extra.brand.copy(alpha = 0.55f) else extra.line),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_photo_stamp_btn"),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.PhotoCamera,
+                                    contentDescription = null,
+                                    tint = extra.brand,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Column {
+                                    Text(
+                                        text = "Şəkil alt yazısı (Damğa ayarları)",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = extra.ink,
+                                    )
+                                    Text(
+                                        text = if (activeLabels.isEmpty()) {
+                                            "Alt yazı söndürülüb — toxunaraq seçin"
+                                        } else {
+                                            "Aktiv: ${activeLabels.joinToString(" · ")}"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = extra.muted,
+                                    )
+                                }
+                            }
+                            Text(
+                                text = "Dəyiş",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = extra.brand,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onChangePin()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("settings_change_pin_btn"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Key,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("PIN dəyiş", maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            onLockApp()
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 48.dp)
+                            .testTag("settings_lock_app_btn"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Lock,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Kilidlə", maxLines = 1)
+                    }
+                }
+
+                if (report != null) {
+                    SecurityCheckRow(
+                        title = "100% Oflayn İzolyasiya",
+                        ok = report.offlineIsolated,
+                        detail = if (report.offlineIsolated) "Şəbəkə icazəsi yoxdur (tam oflayn)" else "Şəbəkə icazəsi aşkarlandı",
+                    )
+                    SecurityCheckRow(
+                        title = "AES-256-GCM Şifrələmə",
+                        ok = report.storageIntegrityOk && report.photoVaultIntegrityOk,
+                        detail = if (report.storageIntegrityOk && report.photoVaultIntegrityOk) {
+                            "Cədvəl və Foto Qalereya lokal şifrələnir"
+                        } else {
+                            "Yaddaş bütövlüyü yoxlanılır"
+                        },
+                    )
+                    SecurityCheckRow(
+                        title = "Müdaxilə parolu",
+                        ok = true,
+                        detail = "Deaktivdir — bütün əməliyyatlar sərbəstdir",
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onDismiss,
+                colors = ButtonDefaults.buttonColors(containerColor = extra.brand),
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("settings_done_btn"),
+            ) {
+                Text("Hazırdır")
+            }
+        },
+    )
+}
+

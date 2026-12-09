@@ -73,6 +73,7 @@ fun TntEncryptedDownloadDialog(
     photo: TntCapturedPhoto,
     onConfirmDownload: (String?) -> Unit,
     onDismiss: () -> Unit,
+    exportSubdirName: String = "TNT",
 ) {
     val extra = LocalTexnoColors.current
     var password by remember(photo.id) { mutableStateOf("") }
@@ -93,7 +94,7 @@ fun TntEncryptedDownloadDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Şəkil AES-256 ilə şifrələnmiş .jpg faylı kimi Downloads/TNT qovluğuna yazılacaq.",
+                    text = "Şəkil AES-256 ilə şifrələnmiş .jpg faylı kimi Downloads/$exportSubdirName qovluğuna yazılacaq.",
                     style = MaterialTheme.typography.bodySmall,
                     color = extra.muted,
                 )
@@ -160,6 +161,7 @@ fun TntSharePhotoDialog(
     photo: TntCapturedPhoto,
     onConfirmShare: (encrypted: Boolean, optionalPassword: String?) -> Unit,
     onDismiss: () -> Unit,
+    brandBadge: String = "TNT",
 ) {
     val extra = LocalTexnoColors.current
     var shareEncrypted by remember(photo.id) { mutableStateOf(true) }
@@ -206,7 +208,7 @@ fun TntSharePhotoDialog(
                                 color = extra.ink,
                             )
                             Text(
-                                text = "AES-256 şifrəli JPG faylı (yalnız TNT tətbiqi ilə açılır)",
+                                text = "AES-256 şifrəli JPG faylı (yalnız $brandBadge tətbiqi ilə açılır)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = extra.muted,
                             )
@@ -313,6 +315,8 @@ fun TntGalleryImportMetadataDialog(
     onRequestGpsRefresh: () -> Unit,
     onConfirm: (timestampText: String, latitudeText: String, longitudeText: String, plateTag: String) -> Unit,
     onDismiss: () -> Unit,
+    brandBadge: String = "TNT",
+    neutralNoteMode: Boolean = false,
 ) {
     val extra = LocalTexnoColors.current
     var timestampText by remember(draft.tempFile.absolutePath) { mutableStateOf(draft.timestampText) }
@@ -380,7 +384,7 @@ fun TntGalleryImportMetadataDialog(
                 }
 
                 Text(
-                    text = "Bu məlumatlar digər TNT şəkillərində olduğu kimi şəklin alt zolağına yazılacaq və fayl şifrələnərək qorunan qalereyaya əlavə olunacaq.",
+                    text = "Bu məlumatlar digər $brandBadge şəkillərində olduğu kimi şəklin alt zolağına yazılacaq və fayl şifrələnərək qorunan qalereyaya əlavə olunacaq.",
                     style = MaterialTheme.typography.bodySmall,
                     color = extra.muted,
                 )
@@ -462,8 +466,14 @@ fun TntGalleryImportMetadataDialog(
                 OutlinedTextField(
                     value = plateTag,
                     onValueChange = { plateTag = it },
-                    label = { Text("DQN / Qeyd (istəyə bağlı)") },
-                    placeholder = { Text("Məs: 04BA172") },
+                    label = {
+                        Text(
+                            if (neutralNoteMode) "Əlavə qeyd / Etiket (istəyə bağlı)" else "DQN / Qeyd (istəyə bağlı)"
+                        )
+                    },
+                    placeholder = {
+                        Text(if (neutralNoteMode) "Məs: Sənəd № və ya Açıqlama" else "Məs: 04BA172")
+                    },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -503,6 +513,7 @@ fun TntEncryptedJpgUnlockDialog(
     prompt: PendingEncryptedJpgImport,
     onSubmitPassword: (String) -> Unit,
     onDismiss: () -> Unit,
+    brandBadge: String = "TNT",
 ) {
     val extra = LocalTexnoColors.current
     var password by remember { mutableStateOf("") }
@@ -523,7 +534,7 @@ fun TntEncryptedJpgUnlockDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "Seçilmiş .jpg faylı parol ilə şifrələnib. TNT qalereyasına əlavə etmək üçün ixrac parolunu daxil edin.",
+                    text = "Seçilmiş .jpg faylı parol ilə şifrələnib. $brandBadge qalereyasına əlavə etmək üçün ixrac parolunu daxil edin.",
                     style = MaterialTheme.typography.bodySmall,
                     color = extra.muted,
                 )

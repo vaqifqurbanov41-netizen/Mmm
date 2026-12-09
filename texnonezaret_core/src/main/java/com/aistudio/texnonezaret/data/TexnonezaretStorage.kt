@@ -2,6 +2,7 @@ package com.aistudio.texnonezaret.data
 
 import android.content.Context
 import com.aistudio.texnonezaret.domain.ColumnMapping
+import com.aistudio.texnonezaret.domain.ExcelFileDocument
 import com.aistudio.texnonezaret.security.SecurityGuard
 import org.json.JSONArray
 import org.json.JSONObject
@@ -20,12 +21,19 @@ data class PersistedSheetData(
     val sourceFileName: String = "",
 )
 
-class TexnonezaretStorage(context: Context) {
+class TexnonezaretStorage(
+    context: Context,
+    prefsName: String = "texnonezaret_prefs",
+    private val sheetFileName: String = "texnonezaret_data_v2.json",
+    private val multiSheetFileName: String = "texnonezaret_multisheets_v1.json",
+) {
 
     private val appContext = context.applicationContext
-    private val prefs = appContext.getSharedPreferences("texnonezaret_prefs", Context.MODE_PRIVATE)
+    private val prefs = appContext.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
     private val sheetFile: File
-        get() = File(appContext.filesDir, "texnonezaret_data_v2.json")
+        get() = File(appContext.filesDir, sheetFileName)
+    private val multiSheetFile: File
+        get() = File(appContext.filesDir, multiSheetFileName)
 
     companion object {
         private const val KEY_PIN_HASH = "pin_hash"
@@ -38,6 +46,13 @@ class TexnonezaretStorage(context: Context) {
         private const val KEY_PREFS_HMAC_V2 = "security_prefs_hmac_v2"
         private const val KEY_IMMEDIATE_BG_LOCK = "immediate_bg_lock"
         private const val KEY_THEME_MODE = "theme_mode"
+        private const val KEY_ALLOW_SCREENSHOTS = "allow_screenshots"
+        private const val KEY_STAMP_SHOW_DATE = "stamp_show_date"
+        private const val KEY_STAMP_SHOW_TIME = "stamp_show_time"
+        private const val KEY_STAMP_SHOW_COORDS = "stamp_show_coords"
+        private const val KEY_STAMP_SHOW_NOTE = "stamp_show_note"
+        private const val KEY_STAMP_SHOW_BADGE = "stamp_show_badge"
+        private const val KEY_STAMP_DEFAULT_NOTE = "stamp_default_note"
     }
 
     fun getSavedPinHash(): String? = prefs.getString(KEY_PIN_HASH, null)?.takeIf { it.isNotBlank() }
@@ -168,6 +183,33 @@ class TexnonezaretStorage(context: Context) {
         prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
     }
 
+    fun isAllowScreenshotsEnabled(defaultValue: Boolean = false): Boolean =
+        prefs.getBoolean(KEY_ALLOW_SCREENSHOTS, defaultValue)
+
+    fun setAllowScreenshotsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_ALLOW_SCREENSHOTS, enabled).apply()
+    }
+
+    fun getPhotoStampConfig(): PhotoStampConfig = PhotoStampConfig(
+        showDate = prefs.getBoolean(KEY_STAMP_SHOW_DATE, true),
+        showTime = prefs.getBoolean(KEY_STAMP_SHOW_TIME, true),
+        showCoordinates = prefs.getBoolean(KEY_STAMP_SHOW_COORDS, true),
+        showCustomNote = prefs.getBoolean(KEY_STAMP_SHOW_NOTE, true),
+        showBadge = prefs.getBoolean(KEY_STAMP_SHOW_BADGE, true),
+        defaultCustomNote = prefs.getString(KEY_STAMP_DEFAULT_NOTE, "").orEmpty(),
+    )
+
+    fun setPhotoStampConfig(config: PhotoStampConfig) {
+        prefs.edit()
+            .putBoolean(KEY_STAMP_SHOW_DATE, config.showDate)
+            .putBoolean(KEY_STAMP_SHOW_TIME, config.showTime)
+            .putBoolean(KEY_STAMP_SHOW_COORDS, config.showCoordinates)
+            .putBoolean(KEY_STAMP_SHOW_NOTE, config.showCustomNote)
+            .putBoolean(KEY_STAMP_SHOW_BADGE, config.showBadge)
+            .putString(KEY_STAMP_DEFAULT_NOTE, config.defaultCustomNote.trim().take(48))
+            .apply()
+    }
+
     fun saveSheetData(data: PersistedSheetData) {
         runCatching {
             val json = serializeSheetData(data)
@@ -280,5 +322,140 @@ class TexnonezaretStorage(context: Context) {
         }
         if (raw.isEmpty()) return null
         return PersistedSheetData(raw = raw, hdr = hdr, map = map, sourceFileName = fileName)
+    }
+
+    fun saveMultiSheetDocuments(docs: List<ExcelFileDocument>) {
+        runCatching {
+            val json = serializeMultiSheetDocuments(docs)
+            val encrypted = SecurityGuard.encryptText(json)
+            multiSheetFile.writeText(encrypted, Charsets.UTF_8)
+        }
+    }
+
+    fun loadMultiSheetDocuments(): List<ExcelFileDocument> {
+        if (!multiSheetFile.exists()) return emptyList()
+        return runCatching {
+            val content = multiSheetFile.readText(Charsets.UTF_8)
+            val json = if (content.startsWith("TNTENC1:")) {
+                SecurityGuard.decryptText(content) ?: return@runCatching emptyList()
+            } else {
+                content
+            }
+            deserializeMultiSheetDocuments(json).orEmpty()
+        }.getOrDefault(emptyList())
+    }
+
+    fun isMultiSheetFileTampered(): Boolean {
+        if (!multiSheetFile.exists()) return false
+        val content = runCatching { multiSheetFile.readText(Charsets.UTF_8) }.getOrNull() ?: return true
+        if (!content.startsWith("TNTENC1:")) return false
+        return SecurityGuard.decryptText(content) == null
+    }
+
+    fun clearMultiSheetDocuments() {
+        runCatching {
+            if (multiSheetFile.exists()) multiSheetFile.delete()
+        }
+    }
+
+    fun serializeMultiSheetDocuments(docs: List<ExcelFileDocument>): String {
+        val docsArr = JSONArray()
+        for (doc in docs) {
+            val rawArr = JSONArray()
+            for (row in doc.raw) {
+                val cellArr = JSONArray()
+                for (cell in row) cellArr.put(cell)
+                rawArr.put(cellArr)
+            }
+            val selColsArr = JSONArray()
+            for (col in doc.selectedColumns.sorted()) {
+                selColsArr.put(col)
+            }
+            docsArr.put(
+                JSONObject().apply {
+                    put("id", doc.id)
+                    put("fileName", doc.fileName)
+                    put("hasHeaderRow", doc.hasHeaderRow)
+                    put("headerRowIndex", doc.headerRowIndex)
+                    put("addedAtMillis", doc.addedAtMillis)
+                    put("selectedColumns", selColsArr)
+                    put("raw", rawArr)
+                }
+            )
+        }
+        return JSONObject().apply { put("files", docsArr) }.toString()
+    }
+
+    fun serializeMultiBackupEnvelope(docs: List<ExcelFileDocument>): String {
+        val payloadJson = serializeMultiSheetDocuments(docs)
+        val digest = SecurityGuard.sha256Hex(payloadJson)
+        return JSONObject().apply {
+            put("format", "xazine_multi_backup_v1")
+            put("sha256", digest)
+            put("payload", payloadJson)
+        }.toString()
+    }
+
+    fun deserializeMultiSheetDocuments(jsonText: String): List<ExcelFileDocument>? {
+        if (jsonText.isBlank()) return null
+        val root = JSONObject(jsonText)
+        val format = root.optString("format", "")
+        if (format == "xazine_multi_backup_v1") {
+            val payload = root.optString("payload", "")
+            val expectedSha = root.optString("sha256", "")
+            if (payload.isBlank() || expectedSha.isBlank()) return null
+            if (!SecurityGuard.sha256Hex(payload).equals(expectedSha, ignoreCase = true)) {
+                return null
+            }
+            return deserializeMultiSheetDocuments(payload)
+        }
+        if (format == "tnt_backup_v1") {
+            val single = deserializeSheetData(jsonText) ?: return null
+            return listOf(
+                ExcelFileDocument(
+                    id = "imported_single_${System.currentTimeMillis()}",
+                    fileName = single.sourceFileName.ifBlank { "Ehtiyat cədvəl" },
+                    raw = single.raw,
+                    hasHeaderRow = single.raw.size > 1,
+                    headerRowIndex = single.hdr,
+                )
+            )
+        }
+        val filesArr = root.optJSONArray("files") ?: return null
+        val out = ArrayList<ExcelFileDocument>(filesArr.length())
+        for (i in 0 until filesArr.length()) {
+            val obj = filesArr.optJSONObject(i) ?: continue
+            val rawArr = obj.optJSONArray("raw") ?: continue
+            val raw = ArrayList<List<String>>(rawArr.length())
+            for (r in 0 until rawArr.length()) {
+                val cellArr = rawArr.optJSONArray(r) ?: continue
+                val cells = ArrayList<String>(cellArr.length())
+                for (c in 0 until cellArr.length()) {
+                    cells.add(cellArr.optString(c, ""))
+                }
+                raw.add(cells)
+            }
+            if (raw.isEmpty()) continue
+            val selCols = HashSet<Int>()
+            val selArr = obj.optJSONArray("selectedColumns")
+            if (selArr != null) {
+                for (k in 0 until selArr.length()) {
+                    selCols.add(selArr.optInt(k, -1)).also { }
+                }
+                selCols.remove(-1)
+            }
+            out.add(
+                ExcelFileDocument(
+                    id = obj.optString("id", "file_$i"),
+                    fileName = obj.optString("fileName", "Fayl ${i + 1}"),
+                    raw = raw,
+                    hasHeaderRow = obj.optBoolean("hasHeaderRow", true),
+                    headerRowIndex = obj.optInt("headerRowIndex", 0),
+                    selectedColumns = selCols,
+                    addedAtMillis = obj.optLong("addedAtMillis", System.currentTimeMillis()),
+                )
+            )
+        }
+        return out
     }
 }

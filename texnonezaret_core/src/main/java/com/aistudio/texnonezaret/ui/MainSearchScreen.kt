@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.UploadFile
@@ -107,6 +108,8 @@ import com.aistudio.texnonezaret.domain.ColumnField
 import com.aistudio.texnonezaret.domain.InspectionStatusKind
 import com.aistudio.texnonezaret.domain.StatusFilter
 import com.aistudio.texnonezaret.domain.TexnonezaretEngine
+import com.aistudio.texnonezaret.domain.TntAppConfig
+import com.aistudio.texnonezaret.domain.UniversalExcelEngine
 import com.aistudio.texnonezaret.domain.VehicleRow
 import com.aistudio.texnonezaret.ui.theme.LocalTexnoColors
 import kotlinx.coroutines.Dispatchers
@@ -114,6 +117,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -152,6 +156,19 @@ fun MainSearchScreen(
     onCancelGalleryImport: () -> Unit,
     onSubmitEncryptedImportPassword: (String) -> Unit,
     onCancelEncryptedImportPassword: () -> Unit,
+    config: TntAppConfig = TntAppConfig(),
+    enforceSecureScreen: Boolean = true,
+    onImportMultipleSpreadsheets: (List<Uri>) -> Unit = {},
+    onRemoveExcelFile: (String) -> Unit = {},
+    onToggleFileHasHeaders: (String, Boolean) -> Unit = { _, _ -> },
+    onSetFileHeaderRowIndex: (String, Int) -> Unit = { _, _ -> },
+    onToggleFileColumnSelection: (String, Int) -> Unit = { _, _ -> },
+    onClearFileColumnSelection: (String) -> Unit = {},
+    onSelectGlobalFileFilter: (String?) -> Unit = {},
+    onSelectGlobalHeaderFilter: (String?) -> Unit = {},
+    onToggleManagedFilesExpanded: () -> Unit = {},
+    onUniversalQueryChange: (String) -> Unit = {},
+    onOpenStampSettings: () -> Unit = {},
 ) {
     val extra = LocalTexnoColors.current
     val context = LocalContext.current
@@ -172,6 +189,15 @@ fun MainSearchScreen(
         }
     }
 
+    val multiSpreadsheetPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            localMessage = null
+            onImportMultipleSpreadsheets(uris)
+        }
+    }
+
     val backupImportPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -188,12 +214,22 @@ fun MainSearchScreen(
             val candidates = result.data
                 ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
                 .orEmpty()
-            val parsed = TexnonezaretEngine.pickBestVoicePlateQuery(candidates, state.rows)
-            if (parsed.isNotBlank()) {
-                localMessage = null
-                onPlateQueryChange(parsed)
+            if (config.enableUniversalMultiExcel) {
+                val parsed = UniversalExcelEngine.pickBestUniversalVoiceQuery(candidates, state.excelFiles)
+                if (parsed.isNotBlank()) {
+                    localMessage = null
+                    onUniversalQueryChange(parsed)
+                } else {
+                    localMessage = "Səs tanınmadı, yenidən cəhd edin."
+                }
             } else {
-                localMessage = "Səsdən nömrə tanınmadı, yenidən cəhd edin."
+                val parsed = TexnonezaretEngine.pickBestVoicePlateQuery(candidates, state.rows)
+                if (parsed.isNotBlank()) {
+                    localMessage = null
+                    onPlateQueryChange(parsed)
+                } else {
+                    localMessage = "Səsdən nömrə tanınmadı, yenidən cəhd edin."
+                }
             }
         }
     }
@@ -224,7 +260,12 @@ fun MainSearchScreen(
         pendingCaptureFile = null
         if (success && file != null && file.exists() && file.length() > 0L) {
             localMessage = null
-            onSaveCapturedPhoto(file, state.plateQuery.takeIf { it.isNotBlank() })
+            val activeTag = if (config.enableUniversalMultiExcel) {
+                state.universalQuery.takeIf { it.isNotBlank() }
+            } else {
+                state.plateQuery.takeIf { it.isNotBlank() }
+            }
+            onSaveCapturedPhoto(file, activeTag)
         } else {
             onMarkExternalCapturePending(false)
             runCatching { file?.delete() }
@@ -384,7 +425,7 @@ fun MainSearchScreen(
                     putExtra(Intent.EXTRA_STREAM, uri)
                     putExtra(
                         Intent.EXTRA_SUBJECT,
-                        if (encrypted) "TNT Şifrəli Şəkil (${photo.timestampText})" else "TNT Şəkil (${photo.timestampText})",
+                        if (encrypted) "${config.brandBadge} Şifrəli Şəkil (${photo.timestampText})" else "${config.brandBadge} Şəkil (${photo.timestampText})",
                     )
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
@@ -399,11 +440,18 @@ fun MainSearchScreen(
         }
     }
 
-    LaunchedEffect(effects) {
+    LaunchedEffect(effects, config.brandBadge, config.enableUniversalMultiExcel) {
+        val backupPrefix = config.brandBadge.lowercase(Locale.ROOT)
         effects.collect { effect ->
             when (effect) {
-                InterventionUiEffect.LaunchExcelPicker -> spreadsheetPicker.launch(arrayOf("*/*"))
-                InterventionUiEffect.LaunchBackupExport -> backupExportLauncher.launch("tnt_backup.json")
+                InterventionUiEffect.LaunchExcelPicker -> {
+                    if (config.enableUniversalMultiExcel) {
+                        multiSpreadsheetPicker.launch(arrayOf("*/*"))
+                    } else {
+                        spreadsheetPicker.launch(arrayOf("*/*"))
+                    }
+                }
+                InterventionUiEffect.LaunchBackupExport -> backupExportLauncher.launch("${backupPrefix}_backup.json")
                 InterventionUiEffect.LaunchBackupImport -> backupImportPicker.launch(arrayOf("*/*"))
             }
         }
@@ -460,6 +508,12 @@ fun MainSearchScreen(
                 onCancelEncryptedImportPassword = onCancelEncryptedImportPassword,
                 onLoadPhotoBytes = onLoadPhotoBytes,
                 modifier = Modifier.weight(1f),
+                brandBadge = config.brandBadge,
+                exportSubdirName = config.exportSubdirName,
+                enforceSecureScreen = enforceSecureScreen,
+                allowPhotoStampCustomization = config.allowPhotoStampCustomization,
+                onOpenStampSettings = onOpenStampSettings,
+                neutralNoteMode = config.enableUniversalMultiExcel,
             )
         } else {
             LazyColumn(
@@ -480,54 +534,118 @@ fun MainSearchScreen(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(
-                            verticalArrangement = Arrangement.Center,
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                             modifier = Modifier.weight(1f),
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Surface(
-                                    shape = RoundedCornerShape(7.dp),
-                                    color = extra.brand,
+                            if (extra.isVip) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    Text(
-                                        text = "TNT",
-                                        color = extra.brandInk,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 13.sp,
-                                        letterSpacing = 1.2.sp,
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
-                                    )
+                                    Surface(
+                                        shape = RoundedCornerShape(8.dp),
+                                        color = extra.brand,
+                                    ) {
+                                        Text(
+                                            text = config.brandBadge,
+                                            color = extra.brandInk,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 14.sp,
+                                            letterSpacing = 1.6.sp,
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                        )
+                                    }
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = extra.surface,
+                                        border = BorderStroke(1.dp, extra.brand.copy(alpha = 0.55f)),
+                                    ) {
+                                        Text(
+                                            text = "VIP · OFLAYN",
+                                            color = extra.brand,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 10.sp,
+                                            letterSpacing = 1.sp,
+                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp),
+                                        )
+                                    }
                                 }
                                 Text(
-                                    text = "Texniki baxış axtarışı",
-                                    style = MaterialTheme.typography.headlineSmall,
+                                    text = config.headerTitle,
+                                    style = MaterialTheme.typography.titleMedium,
                                     color = extra.ink,
                                 )
+                            } else {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Surface(
+                                        shape = RoundedCornerShape(7.dp),
+                                        color = extra.brand,
+                                    ) {
+                                        Text(
+                                            text = config.brandBadge,
+                                            color = extra.brandInk,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 13.sp,
+                                            letterSpacing = 1.2.sp,
+                                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp),
+                                        )
+                                    }
+                                    Text(
+                                        text = config.headerTitle,
+                                        style = MaterialTheme.typography.headlineSmall,
+                                        color = extra.ink,
+                                    )
+                                }
                             }
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Surface(
-                                onClick = onOpenSecurityCenter,
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (securityState.isInterventionUnlocked) extra.warnBg else extra.okBg,
-                                border = BorderStroke(1.dp, extra.line),
-                                modifier = Modifier
-                                    .minimumInteractiveComponentSize()
-                                    .testTag("btn_security_center"),
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.size(48.dp),
+                            if (config.requireInterventionPassword) {
+                                Surface(
+                                    onClick = onOpenSecurityCenter,
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (securityState.isInterventionUnlocked) extra.warnBg else extra.okBg,
+                                    border = BorderStroke(1.dp, extra.line),
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("btn_security_center"),
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.Shield,
-                                        contentDescription = "Təhlükəsizlik qalxanı",
-                                        tint = if (securityState.isInterventionUnlocked) extra.warnText else extra.okText,
-                                        modifier = Modifier.size(20.dp),
-                                    )
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.size(48.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Shield,
+                                            contentDescription = "Təhlükəsizlik qalxanı",
+                                            tint = if (securityState.isInterventionUnlocked) extra.warnText else extra.okText,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
+                                }
+                            } else {
+                                Surface(
+                                    onClick = onOpenSecurityCenter,
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = extra.surface,
+                                    border = BorderStroke(1.dp, extra.line),
+                                    modifier = Modifier
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("btn_settings"),
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier.size(48.dp),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Settings,
+                                            contentDescription = "Tənzimləmələr",
+                                            tint = extra.brand,
+                                            modifier = Modifier.size(20.dp),
+                                        )
+                                    }
                                 }
                             }
 
@@ -566,24 +684,44 @@ fun MainSearchScreen(
                             .fillMaxWidth()
                             .horizontalScroll(rememberScrollState()),
                     ) {
-                        SmallActionChip(
-                            label = if (securityState.isInterventionUnlocked) {
-                                "Müdaxilə açıqdır"
-                            } else {
-                                "Müdaxilə kilidi"
-                            },
-                            icon = if (securityState.isInterventionUnlocked) Icons.Filled.LockOpen else Icons.Filled.Shield,
-                            tintOverride = if (securityState.isInterventionUnlocked) extra.warnText else extra.okText,
-                            bgOverride = if (securityState.isInterventionUnlocked) extra.warnBg else extra.okBg,
-                            onClick = {
-                                if (securityState.isInterventionUnlocked) {
-                                    onLockInterventionMode()
+                        if (config.requireInterventionPassword) {
+                            SmallActionChip(
+                                label = if (securityState.isInterventionUnlocked) {
+                                    "Müdaxilə açıqdır"
                                 } else {
-                                    onRequestProtectedAction(PendingInterventionAction.UnlockModeOnly)
-                                }
-                            },
-                            testTag = "btn_intervention_mode",
-                        )
+                                    "Müdaxilə kilidi"
+                                },
+                                icon = if (securityState.isInterventionUnlocked) Icons.Filled.LockOpen else Icons.Filled.Shield,
+                                tintOverride = if (securityState.isInterventionUnlocked) extra.warnText else extra.okText,
+                                bgOverride = if (securityState.isInterventionUnlocked) extra.warnBg else extra.okBg,
+                                onClick = {
+                                    if (securityState.isInterventionUnlocked) {
+                                        onLockInterventionMode()
+                                    } else {
+                                        onRequestProtectedAction(PendingInterventionAction.UnlockModeOnly)
+                                    }
+                                },
+                                testTag = "btn_intervention_mode",
+                            )
+                        } else {
+                            SmallActionChip(
+                                label = "Tənzimləmələr",
+                                icon = Icons.Filled.Settings,
+                                tintOverride = extra.brand,
+                                bgOverride = extra.okBg,
+                                onClick = onOpenSecurityCenter,
+                                testTag = "chip_settings",
+                            )
+                        }
+                        if (config.allowPhotoStampCustomization) {
+                            SmallActionChip(
+                                label = "Şəkil damğası",
+                                icon = Icons.Filled.PhotoCamera,
+                                tintOverride = extra.brand,
+                                onClick = onOpenStampSettings,
+                                testTag = "chip_stamp_settings",
+                            )
+                        }
                         SmallActionChip(
                             label = "Ehtiyat nüsxə",
                             icon = Icons.Filled.Download,
@@ -617,6 +755,107 @@ fun MainSearchScreen(
                     }
                 }
             }
+
+            if (config.enableUniversalMultiExcel) {
+                item {
+                    UniversalExcelFilesCard(
+                        state = state,
+                        localMessage = localMessage,
+                        onRequestAddExcelFiles = {
+                            localMessage = null
+                            multiSpreadsheetPicker.launch(arrayOf("*/*"))
+                        },
+                        onClearAllFiles = {
+                            localMessage = null
+                            onClearData()
+                        },
+                        onToggleManagedFilesExpanded = onToggleManagedFilesExpanded,
+                        onRemoveFile = onRemoveExcelFile,
+                        onToggleFileHasHeaders = onToggleFileHasHeaders,
+                        onSetFileHeaderRowIndex = onSetFileHeaderRowIndex,
+                        onToggleFileColumnSelection = onToggleFileColumnSelection,
+                        onClearFileColumnSelection = onClearFileColumnSelection,
+                    )
+                }
+
+                item {
+                    UniversalSearchControlsCard(
+                        state = state,
+                        onQueryChange = onUniversalQueryChange,
+                        onLaunchVoiceSearch = {
+                            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                putExtra(
+                                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                                )
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "az-AZ")
+                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "az-AZ")
+                                putExtra(
+                                    RecognizerIntent.EXTRA_PROMPT,
+                                    "Axtarış üçün söz və ya nömrə deyin",
+                                )
+                                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                            }
+                            runCatching {
+                                voicePlateLauncher.launch(intent)
+                            }.onFailure {
+                                localMessage = "Bu cihazda səsli daxiletmə xidməti tapılmadı."
+                            }
+                        },
+                        onSelectGlobalFileFilter = onSelectGlobalFileFilter,
+                        onSelectGlobalHeaderFilter = onSelectGlobalHeaderFilter,
+                    )
+                }
+
+                val uOutcome = state.universalOutcome
+                if (uOutcome.hits.isEmpty() && !uOutcome.promptMessage.isNullOrBlank()) {
+                    item {
+                        Text(
+                            text = uOutcome.promptMessage,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = extra.muted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 24.dp, horizontal = 12.dp)
+                                .testTag("universal_search_prompt_msg"),
+                        )
+                    }
+                } else {
+                    items(
+                        items = uOutcome.hits,
+                        key = { "${it.fileId}_${it.rowNumber1Based}" },
+                    ) { hit ->
+                        UniversalSearchHitCard(
+                            hit = hit,
+                            onCallPhone = { rawPhone ->
+                                val cleanPhone = rawPhone.filter { it.isDigit() || it == '+' }
+                                if (cleanPhone.isNotEmpty()) {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_DIAL, Uri.parse("tel:$cleanPhone"))
+                                        )
+                                    }
+                                }
+                            },
+                            onCopiedNotice = { msg -> localMessage = msg },
+                        )
+                    }
+                    if (uOutcome.extraHiddenCount > 0) {
+                        item {
+                            Text(
+                                text = "Daha ${uOutcome.extraHiddenCount} nəticə var – axtarış sözünü dəqiqləşdirin.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = extra.muted,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                            )
+                        }
+                    }
+                }
+            } else {
 
             // Excel File Loader Card
             item {
@@ -1000,17 +1239,18 @@ fun MainSearchScreen(
                         },
                     )
                 }
-                if (outcome.extraHiddenCount > 0) {
-                    item {
-                        Text(
-                            text = "Daha ${outcome.extraHiddenCount} nəticə var – nömrəni və ya adı dəqiqləşdirin.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = extra.muted,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 8.dp),
-                        )
+                    if (outcome.extraHiddenCount > 0) {
+                        item {
+                            Text(
+                                text = "Daha ${outcome.extraHiddenCount} nəticə var – nömrəni və ya adı dəqiqləşdirin.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = extra.muted,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 8.dp),
+                            )
+                        }
                     }
                 }
             }

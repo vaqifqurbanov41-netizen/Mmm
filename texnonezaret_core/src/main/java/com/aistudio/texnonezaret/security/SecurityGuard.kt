@@ -55,6 +55,7 @@ object SecurityGuard {
 
     private val ALLOWED_PACKAGES = setOf(
         "com.aistudio.texnonezaret.app",
+        "com.aistudio.texnobaxis.app",
         "com.aistudio.aqromeslehet.vqrban",
     )
 
@@ -321,10 +322,12 @@ object SecurityGuard {
         onSealFirstSigner: (String) -> Unit,
         storageIntegrityOk: Boolean,
         photoVaultIntegrityOk: Boolean = true,
+        screenProtectionEnabled: Boolean = true,
     ): SecurityIntegrityReport {
         val pkgName = context.packageName
         val pkgValid = pkgName in ALLOWED_PACKAGES
-        val isStandaloneTnt = pkgName == "com.aistudio.texnonezaret.app"
+        val isStandaloneOfflineApp = pkgName == "com.aistudio.texnonezaret.app" ||
+            pkgName == "com.aistudio.texnobaxis.app"
 
         val sigHashes = readSigningCertSha256List(context)
         val primarySig = sigHashes.firstOrNull().orEmpty()
@@ -350,7 +353,7 @@ object SecurityGuard {
             android.Manifest.permission.INTERNET,
             pkgName,
         ) == PackageManager.PERMISSION_GRANTED
-        val offlineIsolated = if (isStandaloneTnt) !hasInternetPerm else true
+        val offlineIsolated = if (isStandaloneOfflineApp) !hasInternetPerm else true
 
         val isDebuggable = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
 
@@ -378,7 +381,7 @@ object SecurityGuard {
             offlineIsolated = offlineIsolated,
             storageIntegrityOk = storageIntegrityOk,
             photoVaultIntegrityOk = photoVaultIntegrityOk,
-            screenProtectionEnabled = true,
+            screenProtectionEnabled = screenProtectionEnabled,
             tapjackingProtected = true,
             isDebuggableBuild = isDebuggable,
             tamperReasons = reasons,

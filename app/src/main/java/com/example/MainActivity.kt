@@ -103,6 +103,7 @@ import com.example.ui.screens.SubsidyScreen
 import com.example.ui.screens.WeatherScreen
 import com.example.ui.theme.AqroMeslehetTheme
 import com.example.ui.theme.LocalAqroColors
+import com.aistudio.texnonezaret.domain.TntAppConfig
 import com.aistudio.texnonezaret.ui.TexnonezaretRoot
 import com.aistudio.testbaza.core.ui.TestBazaRoot
 import com.example.ui.theme.ThemePreference
@@ -129,6 +130,26 @@ class MainActivity : ComponentActivity() {
             setContent {
                 TexnonezaretRoot()
             }
+        } else if (BuildConfig.PREVIEW_TEXNOBAXIS) {
+            setContent {
+                TexnonezaretRoot(
+                    config = TntAppConfig(
+                        brandBadge = "XƏZİNƏ",
+                        headerTitle = "VIP Məlumat və Foto Seyfi",
+                        requireInterventionPassword = false,
+                        allowScreenshotToggleInSettings = true,
+                        defaultAllowScreenshots = false,
+                        enableUniversalMultiExcel = true,
+                        allowPhotoStampCustomization = true,
+                        useVipTheme = true,
+                        prefsName = "xazine_prefs",
+                        sheetFileName = "xazine_data_v1.json",
+                        multiSheetFileName = "xazine_multisheets_v1.json",
+                        vaultDirName = "xazine_vault_photos",
+                        exportSubdirName = "Xazine",
+                    )
+                )
+            }
         } else {
             configureAppCheck(this, intent)
             setContent {
@@ -140,7 +161,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (!BuildConfig.PREVIEW_TEXNONEZARET && !BuildConfig.PREVIEW_TESTBAZA) {
+        if (!BuildConfig.PREVIEW_TEXNONEZARET && !BuildConfig.PREVIEW_TESTBAZA && !BuildConfig.PREVIEW_TEXNOBAXIS) {
             configureAppCheck(this, intent)
         }
     }
