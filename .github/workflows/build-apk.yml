@@ -162,10 +162,10 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Build AqroMeslehet, TNT & Testbaza APKs
+      - name: Build AqroMeslehet, TNT, Xazine & Testbaza APKs
         run: |
           set -o pipefail
-          if ! gradle :app:assembleDebug :texnonezaret:assembleDebug :testbaza:assembleDebug \
+          if ! gradle :app:assembleDebug :texnonezaret:assembleDebug :texnobaxis:assembleDebug :testbaza:assembleDebug \
             -PactiveApp=aqromeslehet \
             --no-daemon \
             --no-build-cache \
@@ -198,6 +198,13 @@ jobs:
         with:
           name: TNT-APK
           path: texnonezaret/build/outputs/apk/debug/texnonezaret-debug.apk
+          if-no-files-found: error
+
+      - name: Upload Xazine APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Xazine-APK
+          path: texnobaxis/build/outputs/apk/debug/texnobaxis-debug.apk
           if-no-files-found: error
 
       - name: Upload Testbaza APK Artifact

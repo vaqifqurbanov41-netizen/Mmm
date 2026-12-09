@@ -9,7 +9,9 @@
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
 .DS_Store
-/build
+build/
+.build-outputs/
+.aistudio/
 /captures
 .externalNativeBuild
 .cxx
@@ -17,3 +19,4 @@ local.properties
 .env
 debug.keystore
 *-debug.log
+*.log
