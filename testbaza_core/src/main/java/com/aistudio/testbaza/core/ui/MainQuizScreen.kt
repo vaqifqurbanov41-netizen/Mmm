@@ -131,6 +131,7 @@ fun MainQuizScreen(
     onFinishExam: () -> Unit,
     onExitExam: () -> Unit,
     onOpenShareResult: (ShareResultPayload) -> Unit,
+    bannerSlot: @Composable () -> Unit = {},
 ) {
     val vip = LocalVipColors.current
     var showExitExamConfirm by remember { mutableStateOf(false) }
@@ -211,7 +212,7 @@ fun MainQuizScreen(
                         onNext = onNextQuestion,
                     )
                 }
-                AdMobBannerSection()
+                bannerSlot()
             }
         },
     ) { innerPadding ->

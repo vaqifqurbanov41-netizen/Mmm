@@ -20,18 +20,16 @@ import com.aistudio.testbaza.core.ui.theme.TestBazaTheme
 @Composable
 fun TestBazaRoot(
     viewModel: TestBazaViewModel = viewModel(),
+    adsDelegate: TestBazaAdsDelegate = NoOpTestBazaAdsDelegate,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val isInspection = LocalInspectionMode.current
-    val adController = remember(context.applicationContext) {
-        TestBazaAdController(context.applicationContext)
-    }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(adsDelegate, isInspection) {
         if (!isInspection) {
-            adController.preloadAll()
+            adsDelegate.preloadAll()
         }
     }
 
@@ -48,7 +46,7 @@ fun TestBazaRoot(
     ) { uri ->
         if (uri != null) {
             viewModel.importFileUri(uri) { hasUnconfirmedKeys ->
-                adController.showNewTestImportAd(context.findActivity()) {
+                adsDelegate.showNewTestImportAd(context.findActivity()) {
                     if (hasUnconfirmedKeys) {
                         showKeyEditor = true
                     }
@@ -122,6 +120,7 @@ fun TestBazaRoot(
             onFinishExam = { viewModel.finishActiveExam(timedOut = false) },
             onExitExam = viewModel::exitExamMode,
             onOpenShareResult = { payload -> shareResultPayload = payload },
+            bannerSlot = { adsDelegate.BannerSlot() },
         )
 
         if (showToolsSheet) {
@@ -226,7 +225,7 @@ fun TestBazaRoot(
                 onSelectRule = viewModel::setImportRule,
                 onImportText = { title, body ->
                     viewModel.importRawText(title, body) { hasUnconfirmedKeys ->
-                        adController.showNewTestImportAd(context.findActivity()) {
+                        adsDelegate.showNewTestImportAd(context.findActivity()) {
                             if (hasUnconfirmedKeys) {
                                 showKeyEditor = true
                             }
