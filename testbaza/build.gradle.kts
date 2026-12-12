@@ -100,6 +100,7 @@ dependencies {
   implementation(libs.androidx.lifecycle.viewmodel.compose)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
+  implementation(libs.play.services.ads)
 
   testImplementation(libs.androidx.core)
   testImplementation(libs.androidx.junit)

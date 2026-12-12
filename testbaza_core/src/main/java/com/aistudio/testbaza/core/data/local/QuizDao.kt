@@ -29,6 +29,9 @@ interface QuizDao {
     @Query("SELECT * FROM quiz_banks WHERE isDefault = 1 LIMIT 1")
     suspend fun getDefaultBank(): QuizBankEntity?
 
+    @Query("SELECT * FROM quiz_banks WHERE title = :title LIMIT 1")
+    suspend fun getBankByTitle(title: String): QuizBankEntity?
+
     @Query("SELECT * FROM quiz_questions WHERE bankId = :bankId ORDER BY rowId ASC")
     fun observeQuestionsForBank(bankId: Long): Flow<List<QuizQuestionEntity>>
 

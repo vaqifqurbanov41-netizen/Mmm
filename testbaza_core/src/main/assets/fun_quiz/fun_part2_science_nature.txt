@@ -1,0 +1,189 @@
+Elm|İnsan bədənindəki ən uzun və ən möhkəm sümük hansıdır?|Bud sümüyü|Körpücük sümüyü|Daban sümüyü|Qabırğa sümüyü
+Elm|Günəş sistemində ən böyük planet hansıdır?|Yupiter|Saturn|Neptun|Yer
+Elm|Günəş sistemində Günəşə ən yaxın planet hansıdır?|Merkuri|Venera|Mars|Yer
+Elm|Hansı planet "Qırmızı planet" adlanır?|Mars|Venera|Yupiter|Uran
+Elm|Venera planetində bir gün (öz oxu ətrafında tam dönməsi) onun bir ilindən necədir?|Daha uzundur|Daha qısadır|Tam 24 saatdır|Cəmi 1 saatdır
+Elm|Səs hansı mühitdə ümumiyyətlə yayıla bilmir?|Vakuumda (boşluqda)|Suda|Hava mühitində|Polad çubuqda
+Elm|İşığın vakuumda sürəti təxminən saniyədə nə qədərdir?|300 000 km|300 km|3 000 km|150 000 km
+Elm|Suyun kimyəvi formulu nədir?|H2O|CO2|NaCl|O2
+Elm|Yemək duzunun kimyəvi adı nədir?|Natrium-xlorid|Kalsium-karbonat|Maqnezium-sulfat|Kalium-nitrat
+Elm|İnsan orqanizmində qanın qırmızı rəngdə olmasının səbəbi nədir?|Hemoqlobin tərkibli dəmir|Kalsium kristalları|Vitamin C|Mavi piqmentlər
+Elm|İnsanda neçə ədəd süd dişi olur?|20|32|12|28
+Elm|Yetkin insanda adətən neçə daimi diş olur?|32|20|40|18
+Elm|Atomun nüvəsində hansı zərrəciklər yerləşir?|Proton və neytronlar|Yalnız elektronlar|Fotonlar və kvarslar|Yalnız elektron və fotonlar
+Elm|Elektrik cərəyanını ən yaxşı keçirən metallardan biri hansıdır?|Gümüş və mis|Taxta|Rezin|Şüşə
+Elm|Dünyada temperaturu ölçmək üçün Selsi şkalasında su normal təzyiqdə neçə dərəcədə qaynayır?|100 °C|50 °C|212 °C|0 °C
+Elm|Eynşteynin məşhur enerji-kütlə ekvivalentliyi düsturu hansıdır?|E = mc²|F = ma|a² + b² = c²|V = I·R
+Elm|Bitkilərin günəş işığından istifadə edərək qida hazırlaması prosesi necə adlanır?|Fotosintez|Buxarlanma|Fermentasiya|Osmoz
+Elm|Atmosferdə ən çox yer tutan qaz hansıdır?|Azot (təxminən 78%)|Oksigen|Karbon qazı|Hidrogen
+Elm|Yer kürəsinin təbii peyki olan Ayın öz işığı varmı?|Xeyr, Günəş işığını əks etdirir|Bəli, lava ilə parlayır|Bəli, nüvə işığı verir|Yalnız qışda yanır
+Elm|Qızılın kimyəvi simvolu nədir?|Au|Ag|Fe|Cu
+Təbiət|Dünyanın ən sürətli quru heyvanı hansıdır?|Hepard|Şir|Boz qurd|Dəvəquşu
+Təbiət|Dünyada mövcud olmuş və yaşayan ən nəhəng heyvan hansıdır?|Mavi balina|Afrika fili|Zürafə|Ağ köpəkbalığı
+Təbiət|Hansı heyvanın üç ürəyi və mavi qanı var?|Səkkizayaq (osminoq)|Delfin|Pinqvin|Krokodil
+Təbiət|Hansı quş geriyə doğru uça bilən yeganə quş qrupuna aiddir?|Kolibri|Qartal|Flaminqo|Bayquş
+Təbiət|Bayquşlar başlarını təxminən neçə dərəcəyə qədər döndərə bilirlər?|270 dərəcə|45 dərəcə|90 dərəcə|30 dərəcə
+Təbiət|Zürafənin boynunda neçə boyun fəqərəsi var (insanla müqayisədə)?|7 ədəd — insanla eyni sayda|70 ədəd|3 ədəd|25 ədəd
+Təbiət|Hansı məməli heyvan uça bilir?|Yarasa|Uçan dələ (sadəcə süzür)|Tukan|Pinqvin
+Təbiət|Flaminqo quşlarının lələkləri niyə çəhrayı rəngdə olur?|Yedikləri xərçəngkimilər və yosunlardakı piqmentlərə görə|Günəş yanıqlarından|Genetik boyadan|Yalnız soyuq sudan
+Təbiət|Arılar bir-birinə nektar mənbəyinin istiqamətini və məsafəsini necə bildirirlər?|Xüsusi "rəqs" hərəkətləri ilə|Qanad səsi ilə mahnı oxuyaraq|İşıq saçaraq|Ağac qabığını cızaraq
+Təbiət|Köpəkbalıqlarının skeleti nədən ibarətdir?|Qığırdaqdan|Dəmir qatlı sümükdən|Ağac lifindən|Mərcan daşından
+Təbiət|Hansı heyvanın barmaq izləri insanın barmaq izlərinə heyrətamiz dərəcədə bənzəyir?|Koala|Kənguru|Zebra|Panda
+Təbiət|Dəvələrin hürgücündə nə saxlanılır?|Piy (yağ) ehtiyatı|Saf içməli su|Hava balonu|Qum dənələri
+Təbiət|Delfinlər yatarkən beyinlərinin necə işləməsini təmin edirlər?|Beynin bir yarımkürəsi yatır, digəri oyaq qalır|Bütün bədənləri donur|Su səthində tam huşsuz qalırlar|Heç vaxt yatmırlar
+Təbiət|Səhra tülküsü olan fenekin böyük qulaqları nəyə xidmət edir?|Bədən istiliyini çölə verib sərinləməyə və səsləri eşitməyə|Yalnız uçmağa|Qum qazmağa|Su yığmağa
+Təbiət|Dünyanın ən hündür ağacı sayılan sekvoyalar əsasən harada bitir?|Kaliforniya (ABŞ)|Antarktida|Səhra vadiləri|İslandiya
+Təbiət|Bambuk əslində botaniki cəhətdən nədir?|Nəhəng ot (taxıl fəsiləsindən bitki)|Palma ağacı|Kaktus növü|Mamır
+Təbiət|Kəpənəklər dadı əsasən hansı orqanları ilə hiss edirlər?|Ayaqları ilə|Qanadlarının ucu ilə|Gözləri ilə|Quyruğu ilə
+Təbiət|Hansı heyvan dərisinin rəngini əhval-ruhiyyə, temperatur və işığa görə dəyişə bilir?|Buqələmun (xameleon)|Tısbağa|Kirpi|Pələng
+Təbiət|Dəniz atlarının (Hippocampus) maraqlı xüsusiyyəti nədir?|Balaları erkək fərdin kisəsində daşınır və doğulur|Uça bilirlər|1000 il yaşayırlar|Quruda at kimi qaçırlar
+Kosmos|Günəş işığının Yerə çatması təxminən nə qədər vaxt aparır?|8 dəqiqə 20 saniyə|1 saniyə|24 saat|1 il
+Kosmos|Hansı planet öz möhtəşəm halqaları ilə daha çox tanınır?|Saturn|Merkuri|Mars|Venera
+Kosmos|Günəş sistemində öz oxu ətrafında sanki "böyrü üstə uzanmış" kimi fırlanan planet hansıdır?|Uran|Yupiter|Mars|Merkuri
+Kosmos|Beynəlxalq Kosmik Stansiyada (BKS) astronavtlar sutka ərzində Günəşin çıxmasını təxminən neçə dəfə görürlər?|16 dəfə|1 dəfə|2 dəfə|100 dəfə
+Kosmos|Kosmosda səs-küy eşidilirmi?|Xeyr, vakuumda səs dalğası yayılmır|Bəli, raket səsi hər yerə çatır|Yalnız gecələr eşidilir|Yalnız Ay ətrafında eşidilir
+Kosmos|Hansı ulduz Yerə ən yaxın ulduzdur?|Günəş|Sirius|Qütb ulduzu|Alfa Sentavr
+Kosmos|2006-cı ildə Beynəlxalq Astronomiya İttifaqı Plutonu hansı kateqoriyaya keçirdi?|Cırtdan planet|Ulduz|Kometa|Peyk
+Kosmos|Süd Yolu nədir?|Bizim yaşadığımız qalaktika|Ayın krateri|Yupiterin peyki|Günəşdəki ləkə
+Kosmos|Ayın üzərindəki kosmonavt ayaq izləri niyə milyonlarla il silinmədən qala bilər?|Ayda atmosfer, külək və yağış olmadığı üçün|Buzla örtüldüyünə görə|Maqnit sahəsi bərkitdiyi üçün|Metaldan hazırlandığı üçün
+Kosmos|Yerin atmosferində yanaraq işıqlı iz buraxan kosmik daşlar adətən necə adlanır?|Meteor ("Ulduz axması")|Qalaktika|Qara dəlik|Pulsar
+Elm|İnsan beyninin çəkisi bədən çəkisinin təxminən 2%-ni təşkil etsə də, orqanizmin enerjisinin təxminən neçə faizini işlədir?|Təxminən 20%-ni|1%-ni|80%-ni|0,1%-ni
+Elm|Hansı vitamin əsasən günəş işığının təsiri ilə insan dərisində sintez olunur?|D vitamini|C vitamini|K vitamini|B12 vitamini
+Elm|Almaz və qrafit (qələm ucu) kimyəvi baxımdan hansı eyni elementdən ibarətdir?|Karbon|Silisium|Kükürd|Dəmir
+Elm|Otaq temperaturunda maye halında olan yeganə təbii metal hansıdır?|Civə|Qızıl|Alüminium|Titan
+Elm|İnsan gözünün rəngli hissəsi necə adlanır?|Qüzehli qişa (iris)|Torlu qişa|Büllur|Buynuz qişa
+Elm|İldırım çaxarkən əvvəl işığı görürük, sonra göy gurultusunu eşidirik. Səbəb nədir?|İşıq səsdən milyon dəfə sürətlə yayılır|Göy gurultusu sonra baş verir|Buludlar səsi saxlayır|Qulaqlar işığı əvvəl tutur
+Elm|Mütləq sıfır temperaturu təxminən neçə dərəcə Selsidir?|-273,15 °C|0 °C|-100 °C|-1000 °C
+Elm|Hansı qan qrupu əvvəllər eritrosit köçürmələrində "universal donor" kimi tanınırdı?|0 (I) mənfi|AB (IV) müsbət|A (II) müsbət|B (III) müsbət
+Elm|İnsan bədənindəki ən böyük daxili orqan hansıdır (dəri xaric)?|Qaraciyər|Ürək|Mədə|Böyrək
+Elm|İnsan orqanizmindəki ən böyük orqan ümumilikdə nə sayılır?|Dəri|Ağciyər|Beyin|Bağırsaq
+Texnologiya|Dünyada ilk kompüter proqramçısı sayılan XIX əsr riyaziyyatçısı kimdir?|Ada Lavleys|Alan Türinq|Bill Qeyts|Stiv Cobs
+Texnologiya|Kompüter elmlərində "1 bayt" neçə bitə bərabərdir?|8 bit|10 bit|16 bit|2 bit
+Texnologiya|Kompüter "siçanı"nın (mouse) ixtiraçısı kimdir?|Duqlas Engelbart|Mark Zukerberq|İlona Mask|Tim Berners-Li
+Texnologiya|"WWW" (World Wide Web) sisteminin yaradıcısı kimdir?|Tim Berners-Li|Larry Peyc|Stiv Voznyak|Con fon Neyman
+Texnologiya|İnternet ünvanlarında "HTTP" qısaltmasının sonundakı "S" (HTTPS) nəyi bildirir?|Təhlükəsiz (Secure — şifrələnmiş bağlantı)|Sürətli (Speed)|Sadə (Simple)|Sosial (Social)
+Texnologiya|QR kod texnologiyası ilk dəfə 1994-cü ildə hansı ölkədə avtomobil hissələrini izləmək üçün yaradılıb?|Yaponiya|ABŞ|Almaniya|Cənubi Koreya
+Texnologiya|Wi-Fi texnologiyası cihazları bir-birinə nəyin köməyi ilə bağlayır?|Radiodalğaların|Ultrasəsin|Lazer şüasının|Maqnit zəncirinin
+Texnologiya|Smartfon ekranlarındakı "OLED" texnologiyasının əsas üstünlüyü nədir?|Hər piksel özü işıq saçır və tam qara rəngdə sönür|Yalnız ağ-qara göstərir|Günəş batareyası kimi işləyir|Şüşəsi plastikdir
+Texnologiya|İlk kommersiya SMS mesajı 1992-ci ildə göndərilib və mətni nə idi?|"Merry Christmas"|"Hello World"|"Test 123"|"OK"
+Texnologiya|"Bluetooth" texnologiyasının adı kimin şərəfinə qoyulub?|X əsr Danimarka kralı Harald "Göy Diş"in (Bluetooth)|Mavi dişli balinanın|Bir diş həkiminin|Məşhur proqramçının soyadının
+Təbiət|Qütb ayılarının tükü ağ görünsə də, əslində dərilərinin rəngi necədir?|Qara|Ağ|Çəhrayı|Sarı
+Təbiət|Qütb ayılarının tükləri əslində hansı rəngdədir?|Rəngsiz (şəffaf və içi boş), işığı əks etdirdiyi üçün ağ görünür|Gümüşü boyalı|Boz|Sarımtıl
+Təbiət|Timsahlar dillərini ağızlarından çölə çıxara bilirlərmi?|Xeyr, dilləri ağız boşluğunun dibinə bərkidilib|Bəli, 1 metr uzanır|Yalnız suda|Yalnız gecələr
+Təbiət|Hansı heyvan "gülən" səsinə görə məşhurdur?|Kaftar (giyena)|Bəbir|Maral|Porsuq
+Təbiət|İlbizlər (salyangozlar) əlverişsiz şəraitdə nə qədər müddət fasiləsiz yuxu halında qala bilirlər?|3 ilə qədər|Cəmi 2 saat|Yalnız 1 gün|Heç yatmırlar
+Təbiət|Yerkökü XVIII əsrə qədər əsasən hansı rəngdə yetişdirilirdi?|Bənövşəyi və sarı|Narıncı|Göy|Qara-ağ zolaqlı
+Təbiət|Banan botaniki baxımdan meyvələr arasında hansı qrupa daxildir?|Giləmeyvə|Qoz|Kökümeyvə|Sitrus
+Təbiət|Çiyələyin çölündə gördüyümüz xırda nöqtələr əslində nədir?|Toxumlu meyvəciklər|Şəkər kristalları|Tikan kökləri|Su damcıları
+Təbiət|Şimşək çaxanda havanın temperaturu günəşin səthindən neçə dəfə isti ola bilir?|Təxminən 5 dəfə isti (30 000 °C-dək)|2 dəfə soyuq|Eyni|Yalnız 100 °C
+Təbiət|Dünyadakı ən kiçik quş növü hansıdır?|Arı kolibrisi|Sərçə|Bülbül|Kivi
+Elm|Suyun bərk halı olan buz niyə maye suyun üzərində üzür?|Buzun sıxlığı maye sudan azdır|Buzun içində maqnit var|Su onu itələyir|Ağır metallar dibə çökür
+Elm|Ağ işıq şüşə prizmadan keçdikdə neçə əsas göy qurşağı rənginə ayrılır?|7 rəngə|2 rəngə|3 rəngə|12 rəngə
+Elm|Qulağımızda eşitmədən başqa daha hansı mühüm hiss orqanı yerləşir?|Müvazinət (tarazlıq) sistemi|Qoxu reseptorları|Dad tumurcuqları|Qan təzyiqi nasosu
+Elm|İnsanın bədənində istirahət vaxtı ürək dəqiqədə orta hesabla neçə dəfə döyünür?|60–100 dəfə|10–15 dəfə|250–300 dəfə|5 dəfə
+Elm|Barmaqların və ovucun dərisindəki unikal naxışlar əkizlərdə eyni olurmu?|Xeyr, hətta tək yumurta əkizlərində də fərqlidir|Bəli, tam eynidir|Yalnız sol əldə eynidir|Yaşlandıqca eyniləşir
+Elm|Səs sürəti havada təxminən saniyədə neçə metrdir?|343 metr|30 metr|300 000 metr|1 500 metr
+Elm|Dəmir əşyalar nəmli havada niyə paslanır?|Oksigen və su ilə reaksiyaya girib dəmir oksidi əmələ gətirir|Günəşdən rəngi solur|Bakteriyalar yeyir|Soyuqdan donur
+Elm|Mətbəxdə istifadə olunan sirkə əsasən hansı turşunun məhluludur?|Sirkə (asetat) turşusunun|Sulfat turşusunun|Xlorid turşusunun|Nitrat turşusunun
+Elm|Limonun turş dadı əsasən hansı üzvi turşudan gəlir?|Limon (sitrat) turşusundan|Süd turşusundan|Oksalat turşusundan|Qarışqa turşusundan
+Elm|Maqnitin neçə qütbü var?|2 (Şimal və Cənub)|1|4|3
+Kosmos|Gecə səmasında Şimal yarımkürəsində həmişə demək olar ki, eyni istiqaməti göstərən ulduz hansıdır?|Qütb ulduzu (Polaris)|Venera|Betelqeyze|Veqa
+Kosmos|Günəş sistemində ən isti planet hansıdır (qalın istixana atmosferinə görə)?|Venera|Merkuri|Mars|Yupiter
+Kosmos|Yupiterin üzərindəki "Böyük Qırmızı Ləkə" əslində nədir?|Yüz illərdir davam edən nəhəng qasırğa (fırtına)|Vulkan krateri|Okean|Buzlaq
+Kosmos|Tam Günəş tutulması nə zaman baş verir?|Ay Yer ilə Günəşin arasına girib Günəşi örtəndə|Yer Ayın kölgəsinə düşəndə|Mars Günəşin qarşısını kəsəndə|Buludlar qalınlaşanda
+Kosmos|Ayın üzərindəki tünd rəngli düzənliklər qədimdən necə adlandırılıb?|Ay "dənizləri" (əslində bərkimiş lava düzənlikləri)|Ay meşələri|Ay qüllələri|Ay buzlaqları
+Kosmos|Hansı kosmik teleskop 2021-ci ildə buraxılıb və kainatın ən uzaq qalaktikalarını infraqırmızı diapazonda çəkir?|Ceyms Uebb (James Webb)|Qaliley teleskopu|Sputnik|Voyacer
+Kosmos|1977-ci ildə buraxılan və hələ də ulduzlararası fəzada siqnal göndərən məşhur zond hansıdır?|Voyacer-1|Apollon-11|Vostok-1|Mars-9
+Kosmos|Yerin atmosferində meteorların sürtünərək parlaması nəticəsində gördüyümüz hadisə xalq arasında necə adlanır?|Ulduz axması|Ay tutulması|Qütb şəfəqi|Külək burulğanı
+Kosmos|Qütb şəfəqinin (Aurora) göydə rəngarəng pərdələr kimi görünməsinə səbəb nədir?|Günəş küləyi zərrəciklərinin Yer maqnit sahəsi və atmosfer qazları ilə toqquşması|Ayın əks olunması|Təyyarə işıqları|Okean dalğaları
+Kosmos|Bir işıq ili nəyi ölçür?|Məsafəni (işığın 1 ildə getdiyi məsafəni)|Zamanı|Kütləni|Parlaqlığı
+Təbiət|Qarışqalar öz bədən çəkilərindən neçə dəfə ağır yük qaldıra bilirlər?|Onlarla dəfə (20–50 dəfəyədək)|Cəmi yarısı qədər|Heç qaldıra bilmirlər|1000 ton
+Təbiət|Fillərin xortumunda neçə minə yaxın əzələ dəstəsi olduğu təxmin edilir?|Təxminən 40 000 əzələ|12 əzələ|5 sümük|Heç əzələ yoxdur
+Təbiət|Pişiklər şirin dadı hiss edə bilirlərmi?|Xeyr, onlarda şirin dad reseptorları işləmir|Bəli, balı çox sevirlər|Yalnız süddə|Yalnız yayda
+Təbiət|İtlər tərləməyi əsasən haradan edirlər?|Ayaq yastıqlarından və nəfəs-dil vasitəsilə soyuyurlar|Qulaqlarının arxasından|Bütün kürəklərindən|Quyruğundan
+Təbiət|Zebraların qara-ağ zolaqları hər fərddə necədir?|İnsanın barmaq izi kimi hər birində unikaldır|Hamısında eyni ölçüdədir|Yaşlandıqca yox olur|Yalnız erkəklərdə var
+Təbiət|Hansı heyvan təhlükə hiss edəndə belindən tikanlarını dikəldərək yumağa bükülür?|Kirpi|Dovşan|Sincab|Dələ
+Təbiət|Dəvəquşular təhlükə olanda başlarını quma soxurlarmı?|Xeyr, bu mifdir — əslində sürətlə qaçırlar|Bəli, bütün gün qumda qalırlar|Yalnız qışda|Yalnız su içəndə
+Təbiət|Qırmızı pandalar (Ailurus fulgens) əsasən nə ilə qidalanırlar?|Bambuk yarpaqları və zoğları ilə|Böyük balinalarla|Qumla|Kaktusla
+Təbiət|Pinqvinlər dünyanın hansı yarımkürəsində təbii şəkildə yaşayırlar?|Demək olar ki, hamısı Cənub yarımkürəsində|Yalnız Şimal qütbündə|Səhralarda|Amazon meşələrində
+Təbiət|Suyun altında nəfəs almadan ən uzun qala bilən heyvanlardan biri hansıdır?|İspermeçet (kaşalot) balinası və dəniz tısbağaları|Sərçə|İt|Dəvə
+Texnologiya|Dünyada ən populyar açıq mənbəli əməliyyat sistemlərindən biri olan Linux-un maskotu hansı heyvandır?|Pinqvin (Tux)|Əjdaha|Panda|Qartal
+Texnologiya|Android əməliyyat sisteminin loqotipi nəyi təmsil edir?|Yaşıl robotu|Mavi quşu|Qırmızı almanı|Sarı ulduzu
+Texnologiya|E-poçt ünvanlarında istifadə olunan "@" işarəsi azərbaycanlı istifadəçilər arasında daha çox necə adlanır?|Ət / "Sobaka" (işarə)|Kvadrat|Nida|Faiz
+Texnologiya|"CPU" kompüterdə hansı hissədir?|Mərkəzi prosessor ("kompüterin beyni")|Qida bloku|Səs dinamiki|Sərt disk kabeli
+Texnologiya|USB qısaltması nə deməkdir?|Universal Serial Bus|Ultra Speed Battery|User System Base|United Server Block
+Texnologiya|3D printerlər necə işləyir?|Materialı qat-qat əlavə edərək üçölçülü obyekt yaradır|Kağızı rəngləyir|Yalnız foto çəkir|Şüşəni əridir
+Texnologiya|GPS peyk naviqasiyası yeri təyin etmək üçün ən azı neçə peykdən siqnal almalıdır?|4 peykdən (üçölçülü koordinat və vaxt üçün)|1 peykdən|50 peykdən|Heç peyk lazım deyil
+Texnologiya|HTML internet səhifələrində nə üçün istifadə olunur?|Veb səhifənin strukturunu qurmaq üçün|Səs yazmaq üçün|Wi-Fi gücləndirmək üçün|Batareya doldurmaq üçün
+Texnologiya|İlk "Emoji" simvolları 1999-cu ildə harada yaradılıb?|Yaponiya (Şiqetaka Kurita)|Fransa|Braziliya|İsveç
+Texnologiya|Bulud (Cloud) texnologiyası dedikdə nə nəzərdə tutulur?|Məlumatların və proqramların internet üzərindən uzaq serverlərdə saxlanması|Hava proqnozu cihazı|Səma təsviri proqramı|Bluetooth qulaqlıq
+Elm|İnsan ürəyi təxminən hansı ölçüdədir?|Sahibinin sıxılmış yumruğu boyda|Futbol topu boyda|Qoz boyda|Kitab boyda
+Elm|Dəniz suyu niyə içmək üçün yararlı deyil?|Tərkibində yüksək duz (əsasən NaCl) olduğuna görə bədəni susuzlaşdırır|Rəngi göydür|Çox istidir|Şəkərli olduğu üçün
+Elm|Buz əriyəndə əmələ gələn suyun həcmi əvvəlki buzun həcmindən necə olur?|Daha az (çünki su donanda genişlənir)|10 dəfə çox|Dəyişmir|Buxarlanır
+Elm|İnsan bədənində ən kiçik sümük harada yerləşir?|Orta qulaqda (üzəngi sümüyü)|Kiçik barmaqda|Burun ucunda|Dişin içində
+Elm|Təyyarələrdə təzyiq fərqini tarazlamaq üçün pəncərələr adətən hansı formada hazırlanır?|Dairəvi/yuvarlaq künclü|Kəskin iti üçbucaq|Kvadrat künclü|Ulduz şəkilli
+Elm|Göy üzünün gündüzlər mavi görünməsinin əsas səbəbi nədir?|Günəş işığının mavi dalğalarının atmosferdə daha güclü səpilməsi (Reley səpilməsi)|Okeanların göyə əks olunması|Ozonun mavi boyası|Ayın işığı
+Elm|Qəhvəyin tərkibindəki əsas stimullaşdırıcı maddə nədir?|Kofein|Qluten|Kalsium|Kollagen
+Elm|İnsan gözünün qaranlıq otağa tam uyğunlaşması təxminən neçə dəqiqə çəkə bilər?|20–30 dəqiqə|1 saniyə|5 saat|Heç vaxt uyğunlaşmır
+Elm|Qışda nəfəsimiz çöldə niyə "tüstü" kimi görünür?|İsti nəfəsdəki su buxarı soyuq havada xırda damcılara kondensasiya olur|Ağciyərdə tüstü yaranır|Hava donub daşa dönür|Oksigen yanır
+Elm|İnsanın orta hesabla neçə litr qanı olur (yetkin insanda)?|4,5–5,5 litr|0,5 litr|20 litr|50 litr
+Təbiət|Ən zəhərli dəniz canlılarından biri olan "Qutu meduzası" əsasən hansı bölgə sularında yaşayır?|Avstraliya və Hind-Sakit okean sularında|Xəzər dənizində|Baykal gölündə|Kür çayında
+Təbiət|Quşlar niyə V hərfi formasında sürü ilə uçurlar?|Hava müqavimətini azaldıb enerjiyə qənaət etmək üçün|Yolu unutmasınlar deyə|Foto çəkdirmək üçün|Küləyi dayandırmaq üçün
+Təbiət|Ağacların yaşını kəsilmiş gövdəsindəki nəyə baxaraq müəyyən edirlər?|İllik böyümə halqalarına|Yarpaqların rənginə|Kök sayına|Budaq uzunluğuna
+Təbiət|Kaktuslar tikanlarının altında yarpaqlarını niyə reduksiya ediblər?|Su buxarlanmasını minimuma endirmək üçün|Daha tez böyümək üçün|Külək tutmaq üçün|İşıqdan qaçmaq üçün
+Təbiət|Günəbaxan gülünün gənc zoğları gün ərzində nəyə doğru yönəlir?|Günəşin hərəkətinə doğru|Şimal qütbünə|Su mənbəyinə|Ay işığına
+Təbiət|Dünyanın ən sürətli quşu (şahin / saqsan şahini - Peregrine falcon) şığıyarkən saatda neçə km sürətə çata bilir?|300 km/saatdan çox|30 km/saat|80 km/saat|1000 km/saat
+Təbiət|Göyərçinlər uzaq məsafədən evlərini tapmaq üçün təbiətdə nədən istifadə edə bilirlər?|Yerin maqnit sahəsini və günəşi hiss etməkdən|GPS çipindən|Yalnız səs əks-sədasından|Qar dənələrindən
+Təbiət|Mərcanlar (korallar) bitki, daş, yoxsa heyvandır?|Dəniz heyvanları (poliplər koloniyası)|Yosun növü|Vulkanik şüşə|Mineral duz
+Təbiət|Su samurları yatarkən axıntının onları aparmaması üçün nə edirlər?|Bəzən əl-ələ tutur və ya dəniz yosunlarına dolanırlar|Sahildə yuva qazırlar|Dibə daş bağlayırlar|Uçurlar
+Təbiət|Hansı heyvanın dişləri ömrü boyu böyüməyə davam edir?|Gəmiricilərin (siçan, qunduz, dovşan)|Aslanın|Balinanın|Qartalın
+Elm|Təbiətdə ən sərt təbii mineral hansıdır?|Almaz|Kvars|Qızıl|Mərmər
+Elm|Şüşə əsasən hansı təbii xammalın yüksək temperaturda əridilməsindən alınır?|Kvars qumu|Gips|Kömür|Buz
+Elm|Səs izolyasiyası olmayan boş idman zalında səsin geri qayıtması nə adlanır?|Əks-səda (exo)|Refraksiya|Difraksiya|Magnetizm
+Elm|Suyun 0 °C-də donduğu halda, okean suyunun donma nöqtəsi niyə biraz daha aşağıdır?|Duzluluq suyun donma temperaturunu aşağı salır|Okean dalğaları donmağa qoymur|Balıqlar suyu isidir|Günəş dibinə vurur
+Elm|Batareyalarda enerjini kimyəvi formada saxlayıb elektrikə çevirən məşhur müasir texnologiya hansıdır?|Litium-ion batareyası|Kömür batareyası|Buxar elementi|Uran kapsulu
+Elm|İnsan orqanizmində qanı bədənə vuran əsas orqan hansıdır?|Ürək|Mədə|Dalaq|Ağciyər
+Elm|Ağciyərlərimiz havadan hansı qazı qana ötürür?|Oksigeni|Azotu|Karbon monoksidi|Heliumu
+Elm|Mikroskop hansı obyektləri görmək üçün istifadə olunur?|Çılpaq gözlə görünməyən mikroskopik kiçik obyektləri|Uzaq qalaktikaları|Dənizin dərinliyini|Radio dalğalarını
+Elm|Teleskop nə üçün istifadə olunur?|Uzaq səma cisimlərini müşahidə etmək üçün|Hüceyrələri saymaq üçün|Qan təzyiqini ölçmək üçün|Səs yazmaq üçün
+Elm|Peyvəndin (vaksinin) əsas işi nədir?|İmmunitet sistemini xəstəliyə qarşı əvvəlcədən hazırlamaq|Sümükləri uzatmaq|Ağrını 1 dəqiqədə kəsmək|Qanı rəngləmək
+Kosmos|Günəş sistemində neçə əsas planet var?|8|7|9|12
+Kosmos|Yer kürəsi Günəş ətrafında bir tam dövrünü təxminən neçə günə başa vurur?|365 gün 6 saat (1 il)|30 gün|100 gün|730 gün
+Kosmos|Hər 4 ildən bir fevralın 29 gün olmasının ("uzun il") səbəbi nədir?|Artıq qalan təxminən 6 saatların 4 ildə 1 tam günə çevrilməsi|Ayın böyüməsi|Təqvim xətası|Okean qabarması
+Kosmos|Günəş sistemində "səhər ulduzu" və ya "axşam ulduzu" kimi görünən ən parlaq planet hansıdır?|Venera|Neptun|Pluton|Uran
+Kosmos|Marsın iki kiçik peyki necə adlanır?|Fobos və Deymos|Titan və Avropa|İo və Qanimed|Triton və Xaron
+Kosmos|Saturnun ən böyük peyki olan və üzərində maye metan gölləri tapılan peyk hansıdır?|Titan|Ay|Fobos|Europa
+Kosmos|Qara dəliyin cazibə qüvvəsi o qədər güclüdür ki, oradan hətta nə qaça bilmir?|İşıq belə|Yalnız su|Yalnız səs|Yalnız metal
+Kosmos|Kometaların ("Quyruqlu ulduzlar") Günəşə yaxınlaşdıqca parlaq quyruğunun yaranma səbəbi nədir?|Buz və qazların Günəş istisi və küləyi ilə buxarlanması|Yanacaq tankının partlaması|Atmosferdəki toz|Ayın kölgəsi
+Kosmos|Beynəlxalq Kosmik Stansiyada çəkisizlik şəraitində su damcısı havada hansı formanı alır?|Şar (kürə) formasını|Kvadrat|Üçbucaq|Düz xətt
+Kosmos|Ayın Yerə həmişə eyni üzünün görünməsinin səbəbi nədir?|Ayın öz oxu ətrafında fırlanma müddəti Yer ətrafında dövr müddətinə bərabərdir|Ay ümumiyyətlə fırlanmır|Arxa tərəfi şəffafdır|Yer də ona görə dayanıb
+Təbiət|Qar dənəciklərinin (kristallarının) əsas simmetriyası adətən neçə guşəlidir?|6 guşəli (altıbucaqlı)|4 guşəli|5 guşəli|10 guşəli
+Təbiət|Pələnglərin yalnız tükləri deyil, həm də nəyi zolaqlıdır?|Dəriləri|Dişləri|Göz bəbəkləri|Dırnaqları
+Təbiət|Begemotların (hippopotam) dərilərini günəşdən qorumaq üçün ifraz etdikləri qırmızımtıl maye xalq arasında necə adlanır?|Qırmızı "tər" (təbii günəş kremi)|Bal|Süd|Zəhər
+Təbiət|Atlar və inəklər ayaq üstə yata bilirlərmi?|Bəli, xüsusi oynaq kilidləmə mexanizmi sayəsində qısa mürgüləyə bilirlər|Xeyr, dərhal yıxılırlar|Yalnız suda yatılar|Heç vaxt gözlərini yummurlar
+Təbiət|Dəvələrin gözlərində qum fırtınasından qorunmaq üçün neçə sıra kiprik və göz qapağı var?|İki qat uzun kiprik və üçüncü şəffaf göz qapağı|Heç kipriyi yoxdur|Yalnız bir nazik pərdə|Dörd gözü var
+Təbiət|Mavi balinanın ürəyi təxminən nə boyda olur?|Kiçik bir avtomobil boyda|Alma boyda|Futbol topu boyda|Qələm boyda
+Təbiət|Gözlərini açmadan doğulan it və pişik balaları ilk günlər dünyanı əsasən necə hiss edirlər?|Qoxu və toxunma hissi ilə|Eşidərək və uçaraq|Rəngləri görərək|Qaçaraq
+Təbiət|Quşların uçuşunu yüngülləşdirən əsas anatomik sirr nədir?|Sümüklərinin içinin boş (havalı) olması|Sümüklərinin daşdan olması|Ürəklərinin olmaması|Qanadlarının plastik olması
+Təbiət|Arıların istehsal etdiyi təbii bal düzgün saxlandıqda niyə demək olar xarab olmur?|Nəmliyi çox azdır, turşuluğu yüksəkdir və bakteriya inkişafına imkan vermir|İçində spirt var|Duzlu sudan hazırlanır|Soyuducuda donur
+Təbiət|Nəhəng sekvoya ağaclarının qabığı meşə yanğınlarına qarşı niyə davamlı olur?|Qabığı çox qalındır və tərkibində tanin var, qatranı azdır|Su çiləyir|Buzla örtülüdür|Torpağın altında bitir
+Elm|Suyun əsas aqreqat halları hansılardır?|Bərk (buz), maye (su), qaz (buxar)|Yalnız maye|Metal və qaz|Plastik və şüşə
+Elm|Termometrdə maye qızdıqda niyə yuxarı qalxır?|İstilikdən genişlənir|Cazibə qüvvəsi azalır|Hava onu itələyir|Ağırlığı artır
+Elm|Dinamometr cihazı nəyi ölçür?|Qüvvəni (Nyutonla)|Vaxtı|Temperaturu|İşıq intensivliyini
+Elm|Barometr cihazı nəyi ölçmək üçün istifadə olunur?|Atmosfer təzyiqini|Rütubəti|Səs ucalığını|Cərəyan şiddətini
+Elm|Hiqrometr hansı hava göstəricisini ölçür?|Havanın rütubətini|Küləyin sürətini|Qar qalınlığını|Günəş radiasiyasını
+Elm|Anemometr cihazı nəyi ölçür?|Küləyin sürətini|Atmosfer təzyiqini|Yağıntını|Bulud hündürlüyünü
+Elm|Rixter və ya maqnituda şkalası nəyi qiymətləndirmək üçün işlədilir?|Zəlzələlərin gücünü|Qasırğa yağışını|Vulkanların rəngini|Dəniz dərinliyini
+Elm|Elektrik lampalarının içindəki nazik tel adətən hansı yüksək ərimə temperaturlu metaldan hazırlanır?|Volfram|Qurğuşun|Qalay|Natrium
+Elm|Kompasın iynəsi niyə həmişə təxminən Şimal-Cənub istiqamətini göstərir?|Yerin maqnit sahəsinə görə|Günəşin cazibəsinə görə|Küləyin istiqamətinə görə|Ayın fazasına görə
+Elm|Suyun ph (pH) göstəricisi təmiz neytral su üçün neçəyə bərabərdir?|7|0|14|1
+Texnologiya|PDF formatının açılışı nədir?|Portable Document Format|Public Data File|Personal Desktop Folder|Print Design Form
+Texnologiya|JPEG formatı əsasən hansı tip fayllar üçün istifadə olunur?|Şəkillər (fotoqrafiya)|Musiqi|Excel cədvəlləri|Proqram kodu
+Texnologiya|MP3 formatı əsasən nə üçün yaradılıb?|Səs və musiqi fayllarını sıxışdırmaq üçün|Video oynatmaq üçün|3D modellər üçün|Mətn redaktəsi üçün
+Texnologiya|Kompüterdə "Ctrl + C" və "Ctrl + V" qısa yolları müvafiq olaraq nə edir?|Kopyalayır və yapışdırır|Silir və bağlayır|Çap edir və axtarır|Ekranı böyüdür və fırladır
+Texnologiya|"RAM" kompüterdə nədir?|Operativ (müvəqqəti sürətli) yaddaş|Qrafik monitor|Sərt disk|İnternet modemi
+Texnologiya|"AI" (Süni İntellekt) terminindəki ingiliscə açılış nədir?|Artificial Intelligence|Automated Internet|Android Interface|Advanced Input
+Texnologiya|Smartfonlarda üzlə kilid açma sistemi əsasən nəyin köməyi ilə işləyir?|Kamera və ya infraqırmızı 3D sensorların|Mikrofonun|GPS-in|Barometrin
+Texnologiya|NFC texnologiyası smartfonlarda ən çox hansı gündəlik işdə istifadə olunur?|Təmassız ödənişlərdə və kart oxumada|100 km uzağa zəng etməkdə|Video montajda|Oyun qrafikasında
+Texnologiya|Klaviatura üzərində ən yayılmış hərf düzülüşü olan "QWERTY" adı haradan gəlir?|Üst hərf sırasının ilk altı hərfindən|İxtiraçının adından|İlk kompüter markasından|Riyazi düsturdan
+Texnologiya|"Bug" (baq) sözünün proqramlaşdırmada "xəta" mənasında işlədilməsi əfsanəyə görə nə ilə bağlıdır?|İlk kompüterlərdən birinin reləsinə düşüb işi pozan həşərat (güvə) ilə|Çay fincanı ilə|Qırıq karandaşla|Köhnə telefonla

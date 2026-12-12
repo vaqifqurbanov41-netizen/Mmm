@@ -48,5 +48,6 @@ dependencies {
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.pdfbox.android)
+  implementation(libs.play.services.ads)
   ksp(libs.androidx.room.compiler)
 }

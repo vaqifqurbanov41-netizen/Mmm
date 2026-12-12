@@ -1,5 +1,7 @@
 package com.aistudio.testbaza.core.ui
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,8 +36,11 @@ import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestartAlt
@@ -65,6 +70,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -87,6 +93,7 @@ fun ToolsBottomSheet(
     onSelectRule: (AnswerRule) -> Unit,
     onPickFile: () -> Unit,
     onOpenPasteDialog: () -> Unit,
+    onOpenFunQuiz: () -> Unit,
     onOpenKeyEditor: () -> Unit,
     onExportHtml: () -> Unit,
     onSwitchBank: (Long) -> Unit,
@@ -182,7 +189,7 @@ fun ToolsBottomSheet(
             ) {
                 Column {
                     Text(
-                        text = "VIP Alətlər və Tənzimləmələr",
+                        text = "Tənzimləmələr",
                         style = MaterialTheme.typography.titleLarge,
                         color = vip.gold,
                     )
@@ -304,6 +311,18 @@ fun ToolsBottomSheet(
             }
 
             ToolRowAction(
+                icon = Icons.Default.EmojiEvents,
+                title = "Suallarla Əylən (1000 Sual)",
+                subtitle = "Maraqlı, məntiqli və əyləncəli 1000 hazır sualı oyna",
+                accentColor = vip.gold,
+                testTag = "tools_fun_quiz_button",
+                onClick = {
+                    onDismiss()
+                    onOpenFunQuiz()
+                },
+            )
+
+            ToolRowAction(
                 icon = Icons.AutoMirrored.Filled.ListAlt,
                 title = "Cavab Seçimi və Redaktə (${uiState.keyedCount}/${uiState.totalCount})",
                 subtitle = "Sualları, variantları və doğru cavabları redaktə et",
@@ -401,6 +420,97 @@ fun ToolsBottomSheet(
                             }
                         }
                     }
+                }
+            }
+
+            HorizontalDivider(color = vip.border)
+            AuthorContactSection()
+        }
+    }
+}
+
+@Composable
+private fun AuthorContactSection() {
+    val vip = LocalVipColors.current
+    val context = LocalContext.current
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = vip.surfaceElevated,
+        border = BorderStroke(1.dp, vip.goldBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_author_section"),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = "Müəllif məlumatları",
+                    tint = vip.gold,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = "Müəllif",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = vip.gold,
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Qurabanov Vaqif Əvəz",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = vip.textPrimary,
+                    modifier = Modifier.testTag("settings_author_name"),
+                )
+                Text(
+                    text = "Əlaqə vasitəsi",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = vip.textSecondary,
+                )
+            }
+
+            Surface(
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_DIAL, Uri.parse("tel:+994508770922"))
+                        )
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                color = vip.emeraldSoft,
+                border = BorderStroke(1.dp, vip.emeraldBorder),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("settings_author_phone_button"),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Phone,
+                        contentDescription = "Müəlliflə əlaqə",
+                        tint = vip.emerald,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = "+994 50 877 09 22",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = vip.emerald,
+                    )
                 }
             }
         }

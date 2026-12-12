@@ -12,6 +12,7 @@ import com.aistudio.testbaza.core.data.local.toDomain
 import com.aistudio.testbaza.core.domain.AnswerRule
 import com.aistudio.testbaza.core.domain.ExamAttemptHistoryItem
 import com.aistudio.testbaza.core.domain.ExamEvaluationSummary
+import com.aistudio.testbaza.core.domain.FunQuizLoader
 import com.aistudio.testbaza.core.domain.ParsedQuizResult
 import com.aistudio.testbaza.core.domain.PdfVisualRenderer
 import com.aistudio.testbaza.core.domain.QuestionMasteryStatus
@@ -47,6 +48,44 @@ class QuizRepository(
             PdfVisualRenderer.deleteImageFiles(dao.getImagePathsForBank(defaultBank.id))
         }
         dao.deleteDefaultBanks()
+    }
+
+    suspend fun openOrSeedFunQuizBank(): Result<Long> = withContext(Dispatchers.IO) {
+        runCatching {
+            val existing = dao.getBankByTitle(FunQuizLoader.FUN_QUIZ_BANK_TITLE)
+            if (existing != null) {
+                val existingQuestions = dao.getQuestionsForBankOnce(existing.id)
+                if (existingQuestions.isNotEmpty()) {
+                    return@runCatching existing.id
+                }
+                dao.deleteBank(existing.id)
+            }
+            val funQuestions = FunQuizLoader.loadFromAssets(context)
+            if (funQuestions.isEmpty()) {
+                throw IllegalStateException("Suallarla Əylən sual bazası tapılmadı.")
+            }
+            val entities = funQuestions.map { q ->
+                QuizQuestionEntity(
+                    bankId = 0L,
+                    questionNumber = q.questionNumber,
+                    category = q.category,
+                    isExam = false,
+                    questionText = q.questionText,
+                    allOptions = q.allOptions,
+                    correctText = q.correctText,
+                    hasConfirmedKey = true,
+                    imagePath = null,
+                )
+            }
+            dao.insertBankWithQuestions(
+                bank = QuizBankEntity(
+                    title = FunQuizLoader.FUN_QUIZ_BANK_TITLE,
+                    createdAtEpochMs = System.currentTimeMillis(),
+                    isDefault = false,
+                ),
+                questions = entities,
+            )
+        }
     }
 
     suspend fun importDocumentUri(

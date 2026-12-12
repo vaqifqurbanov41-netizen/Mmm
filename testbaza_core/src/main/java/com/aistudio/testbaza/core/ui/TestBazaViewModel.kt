@@ -896,7 +896,7 @@ class TestBazaViewModel(
         _sessionState.update { it.copy(importRule = rule) }
     }
 
-    fun importFileUri(uri: Uri, onNeedKeyEditor: () -> Unit) {
+    fun importFileUri(uri: Uri, onImportCompleted: (hasUnconfirmedKeys: Boolean) -> Unit) {
         viewModelScope.launch {
             _sessionState.update { it.copy(isImporting = true, statusMessage = null) }
             val result = repository.importDocumentUri(uri, _sessionState.value.importRule)
@@ -905,7 +905,7 @@ class TestBazaViewModel(
                     activateNewlyImportedBank(
                         newBankId = newBankId,
                         successPrefix = "Sənəd yükləndi",
-                        onNeedKeyEditor = onNeedKeyEditor,
+                        onImportCompleted = onImportCompleted,
                     )
                 },
                 onFailure = { error ->
@@ -921,7 +921,7 @@ class TestBazaViewModel(
         }
     }
 
-    fun importRawText(title: String, rawText: String, onNeedKeyEditor: () -> Unit) {
+    fun importRawText(title: String, rawText: String, onImportCompleted: (hasUnconfirmedKeys: Boolean) -> Unit) {
         viewModelScope.launch {
             _sessionState.update { it.copy(isImporting = true, statusMessage = null) }
             val result = repository.importRawText(rawText, title, _sessionState.value.importRule)
@@ -930,7 +930,7 @@ class TestBazaViewModel(
                     activateNewlyImportedBank(
                         newBankId = newBankId,
                         successPrefix = "Mətndən test yaradıldı",
-                        onNeedKeyEditor = onNeedKeyEditor,
+                        onImportCompleted = onImportCompleted,
                     )
                 },
                 onFailure = { error ->
@@ -946,10 +946,35 @@ class TestBazaViewModel(
         }
     }
 
+    fun openFunQuizBank() {
+        viewModelScope.launch {
+            _sessionState.update { it.copy(isImporting = true, statusMessage = null) }
+            val result = repository.openOrSeedFunQuizBank()
+            result.fold(
+                onSuccess = { bankId ->
+                    activateNewlyImportedBank(
+                        newBankId = bankId,
+                        successPrefix = "Suallarla Əylən açıldı",
+                        onImportCompleted = {},
+                    )
+                },
+                onFailure = { error ->
+                    _sessionState.update {
+                        it.copy(
+                            isImporting = false,
+                            statusMessage = error.message ?: "Suallarla Əylən yüklənə bilmədi.",
+                            isStatusError = true,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
     private suspend fun activateNewlyImportedBank(
         newBankId: Long,
         successPrefix: String,
-        onNeedKeyEditor: () -> Unit,
+        onImportCompleted: (hasUnconfirmedKeys: Boolean) -> Unit,
     ) {
         examTickerJob?.cancel()
         val loadedQuestions = repository.getQuestionsOnce(newBankId)
@@ -988,9 +1013,7 @@ class TestBazaViewModel(
                 isStatusError = false,
             )
         }
-        if (hasUnconfirmedKeys) {
-            onNeedKeyEditor()
-        }
+        onImportCompleted(hasUnconfirmedKeys)
     }
 
     fun updateSingleAnswerKey(question: QuizQuestion, selectedCorrectText: String, reshuffleNow: Boolean) {

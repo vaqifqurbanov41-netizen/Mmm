@@ -1,6 +1,7 @@
 package com.aistudio.testbaza
 
 import com.aistudio.testbaza.core.domain.AnswerRule
+import com.aistudio.testbaza.core.domain.FunQuizLoader
 import com.aistudio.testbaza.core.domain.HtmlExporter
 import com.aistudio.testbaza.core.domain.QuestionMasteryStatus
 import com.aistudio.testbaza.core.domain.QuizDocumentParser
@@ -627,5 +628,40 @@ class QuizParserAndEngineTest {
         assertEquals(1, session.size)
         assertEquals(QuizEngine.VISUAL_PLACEHOLDER_OPTIONS, session.first().shuffledOptions)
         assertEquals(2, session.first().correctIdx)
+    }
+
+    @Test
+    fun funQuizAssetsContainExactly1000UniqueValidQuestions() {
+        val loaded = mutableListOf<QuizQuestion>()
+        var nextNum = 1
+        for (assetPath in FunQuizLoader.ASSET_FILES) {
+            val stream = javaClass.classLoader?.getResourceAsStream(assetPath)
+                ?: listOf(
+                    java.io.File("testbaza_core/src/main/assets/$assetPath"),
+                    java.io.File("../testbaza_core/src/main/assets/$assetPath"),
+                ).firstOrNull { it.exists() }?.inputStream()
+            requireNotNull(stream) { "Missing fun quiz asset: $assetPath" }
+            stream.use { input ->
+                val chunk = FunQuizLoader.parseStream(input, startingQuestionNumber = nextNum)
+                loaded += chunk
+                nextNum += chunk.size
+            }
+        }
+
+        assertEquals(1000, loaded.size)
+        val distinctTexts = loaded.map { it.questionText.trim().lowercase() }.distinct()
+        assertEquals(1000, distinctTexts.size)
+        for (q in loaded) {
+            assertTrue("Blank category at #${q.questionNumber}", q.category.isNotBlank())
+            assertTrue("Blank question at #${q.questionNumber}", q.questionText.isNotBlank())
+            assertEquals("Expected 4 options at #${q.questionNumber}", 4, q.allOptions.size)
+            assertEquals(
+                "Expected 4 distinct options at #${q.questionNumber}",
+                4,
+                q.allOptions.map { it.trim().lowercase() }.distinct().size,
+            )
+            assertTrue("Expected confirmed key at #${q.questionNumber}", q.hasConfirmedKey)
+            assertTrue("Correct answer missing in options at #${q.questionNumber}", q.correctText in q.allOptions)
+        }
     }
 }

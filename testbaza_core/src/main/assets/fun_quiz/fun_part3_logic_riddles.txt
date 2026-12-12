@@ -1,0 +1,220 @@
+Məntiq|Aydının anasının 3 övladı var: birincinin adı Aprel, ikincinin adı Maydır. Üçüncünün adı nədir?|Aydın|İyun|İyul|Avqust
+Məntiq|1 kiloqram dəmir ağırdır, yoxsa 1 kiloqram pambıq?|İkisi də eynidir (1 kiloqramdır)|Dəmir|Pambıq|Suda dəmir ağırlaşır
+Məntiq|Bir otaqda 4 şam yanır. İkisini söndürdülər. Sonda otaqda neçə şam qalar (əgər qalanlar sonadək yanıb əriyərsə)?|2 şam (söndürülənlər)|4 şam|0 şam|1 şam
+Məntiq|Avtobusda 10 sərnişin var idi. İlk dayanacaqda 3 nəfər düşdü, 5 nəfər mindi. İkinci dayanacaqda 4 nəfər düşdü. Sürücü neçə yaşındadır?|Sualı oxuyarkən sürücü siz idinizsə, sizin yaşınız!|10 yaşında|25 yaşında|12 yaşında
+Məntiq|Hansı söz həmişə səhv yazılır?|"Səhv" sözü|"Doğru" sözü|"Kitab" sözü|"Dəftər" sözü
+Məntiq|Ağacda 7 quş oturmuşdu. Ovçu birini vurdu. Ağacda neçə quş qaldı?|Heç biri — qalanları səsə uçdu|6 quş|7 quş|1 quş
+Məntiq|Hansı ayda insanların adətən ən az yatdığı deyilir (zarafatla)?|Fevral (çünki ən qısa aydır)|Yanvar|Dekabr|Avqust
+Məntiq|Səhər yeməyindən əvvəl əsla yeyə bilməyəcəyiniz iki şey nədir?|Nahar və şam yeməyi|Çörək və pendir|Yumurta və bal|Çay və kofe
+Məntiq|Qaranlıq otağa girəndə əlinizdə tək bir kibrit var; otaqda qaz lampası, şam və soba var. İlk olaraq nəyi yandırarsınız?|Kibriti|Şamı|Qaz lampasını|Sobanı
+Məntiq|Siz qaçış yarışında 2-ci yerdə olan idmançını ötüb keçdiniz. Hazırda neçənci yerdəsiniz?|2-ci yerdə|1-ci yerdə|3-cü yerdə|4-cü yerdə
+Məntiq|Sonuncu yerdə olan qaçışçını ötüb keçsəniz, neçənci olarsınız?|Sonuncu yerdə olanı ötmək mümkün deyil!|1-ci|2-ci|Sondan ikinci
+Məntiq|Hansı sualın cavabına dürüst şəkildə "Bəli" demək mümkün deyil?|"Sən yatmısan?"|"Sən oyaqsan?"|"Adın nədir?"|"Saat neçədir?"
+Məntiq|Nə qədər çox götürsəniz, o qədər böyüyür. Bu nədir?|Çuxur (quyu)|Tort|Qəpik|Kibrit qutusu
+Məntiq|Üzü var, ağzı yoxdur; qulağı var, səsi yoxdur; dünyanı gəzir, yerindən tərpənmir. Bu nədir?|Qəpik (sikkə) və ya poçt markası|Açar|Şəkil|Körpü
+Məntiq|Hansı şəhərə gedəndə adətən pulsuz gəzmək olar (tapmaca)?|Xəyalən (yuxuda) və ya xəritədə|Bakıya|Londona|Tokioya
+Məntiq|Bir ailədə 6 qardaş var və hər qardaşın 1 bacısı var. Ailədə cəmi neçə uşaq var?|7 uşaq (hamısının eyni 1 bacısı var)|12 uşaq|8 uşaq|6 uşaq
+Məntiq|Kimin bütün dişləri var, amma heç nə yemir?|Daraq (və ya mişar)|Pələng|Timsah|Körpə
+Məntiq|Nə həmişə qarşımızdadır, amma onu görə bilmirik?|Gələcək|Dağ|Güzgü|Bulud
+Məntiq|Bir qabda 5 alma var. 5 nəfərə hərəyə 1 alma verdiniz, amma qabda yenə 1 alma qaldı. Necə?|Sonuncu nəfərə almanı qabla birlikdə verdiniz|Bir alma ikiyə bölündü|İki nəfər almadı|Qab sehirli idi
+Məntiq|Heç yerə getməsə də, hər kəsi evinə və işinə aparan nədir?|Yol|Qatar|Təyyarə|Velosiped
+Tapmaca|Suda boğulmur, odda yanmır, əlinə alsan əriyib gedir. Bu nədir?|Buz|Daş|Dəmir|Kağız
+Tapmaca|Özü kiçik, boyu bəstə, bütün dünyanı görər bir nəfəsdə (müasir tapmaca). Bu nədir?|Smartfon / İnternet|Kompas|Qələm|Çətir
+Tapmaca|Ağ tarlada qara toxum əkilər, əllə deyil, gözlə biçilər. Bu nədir?|Kitab (yazı)|Tarla|Qar|Dəniz
+Tapmaca|Qapısı var, açarı yoxdur; dörd divarı var, damı yoxdur (klassik tapmaca əşyası). Bu nədir?|Qutu / Səbət|Pəncərə|Stol|Çanta
+Tapmaca|İki qardaş bir-birini görər, amma heç vaxt görüşməzlər. Bunlar nədir?|Gözlər|Əllər|Qulaqlar|Ayaqlar
+Tapmaca|Dörd qardaş bir papaq altında yaşayır. Bu nədir?|Stol (və 4 ayağı)|Çətir|Saat|Təkər
+Tapmaca|Gündüzlər yatar, gecələr gözdən itənə qədər sayrışar. Bu nədir?|Ulduzlar|Bulud|Günəş|Ağac
+Tapmaca|Dilim-dilim olar, amma danışmaz; sarı libas geyər, turş dadar. Bu nədir?|Limon|Alma|Banan|Xiyar
+Tapmaca|Qırmızı donu var, içində yüzlərlə yaqut dənəsi saxlar. Bu nədir?|Nar|Pomidor|Albalı|Şaftalı
+Tapmaca|Qışda geyinər bəyaz don, yazda əriyib olar su-sel. Bu nədir?|Qar|Palto|Bulud|Yarpaq
+Tapmaca|Əlsiz-ayaqsız şəkil çəkər (qışda pəncərədə). Bu nədir?|Şaxta (ayaz)|Fırça|Külək|Yağış
+Tapmaca|Bir sandıqça içində qızıl yumurta, nə açarı var, nə qıfılı. Bu nədir?|Yumurtanın özü (ağ və sarısı)|Qarpız|Cib saatı|Üzük
+Tapmaca|Hər gün üstündən yeriyirik, amma səsi çıxmaz, inciməz. Bu nədir?|Torpaq (yer)|Qaval|Zəng|Gitara
+Tapmaca|Səsi var, canı yox; nəfəsi var, qanı yox (musiqi aləti). Bu nədir?|Zurna / Ney / Tütək|İnsan|Bülbül|Maşın
+Tapmaca|Gözünlə görməzsən, əlinlə tutmazsan, amma yarpaqları tərpədəndə bilərsən. Bu nədir?|Külək|İşıq|Su|Buz
+Tapmaca|Yuxarı qalxar — gülər, aşağı düşər — ağlayar (hava hadisəsi). Bu nədir?|Bulud və yağış|Dağ və çay|Ay və ulduz|Şimşək
+Tapmaca|Özü bir qarış, saqqalı yüz qarış (tərəvəz). Bu nədir?|Kök / Soğan (kök saçaqlı)|Kartof|Kələm|Badımcan
+Tapmaca|Ayağı yoxdur — qaçar, qanadı yoxdur — uçar (təbiət). Bu nədir?|Çay və külək (və ya vaxt)|Tısbağa|Daş|Ağac
+Tapmaca|Mən gedirəm, o da gedir; mən dururam, o da durur; gün batanda yox olur. Bu nədir?|Kölgə|Dost|Saat|Avtomobil
+Tapmaca|Səhər 4 ayaqlı, günorta 2 ayaqlı, axşam 3 ayaqlı olan canlı hansıdır (Sfinksin məşhur tapmacası)?|İnsan (körpəlik, yetkinlik, əsalı qocalıq)|At|Qartal|Meymun
+Məntiq|Saat 3:15-i göstərəndə saat əqrəbi ilə dəqiqə əqrəbi arasındakı bucaq tam 0 dərəcədirmi?|Xeyr, 7,5 dərəcədir (saat əqrəbi biraz irəliləyir)|Bəli, tam 0 dərəcədir|90 dərəcədir|180 dərəcədir
+Məntiq|İlin hansı aylarında 28 gün var?|Bütün 12 ayda (hamısında ən azı 28 gün var!)|Yalnız Fevralda|Yalnız Aprel və İyunda|Yalnız Yanvarda
+Məntiq|Bir fermerin 17 qoyunu var idi. 9-undan başqa hamısı itdi. Neçə qoyunu qaldı?|9 qoyun|8 qoyun|17 qoyun|0 qoyun
+Məntiq|İki ata və iki oğul balıq tutmağa getdilər. Hərəsi 1 balıq tutdu, amma cəmi 3 balıq tutdular. Necə?|Onlar baba, ata və oğul idilər (3 nəfər)|Biri balığı buraxdı|İki balıq eyni idi|Biri balıq tutmadı
+Məntiq|Səhv etmirəmsə, əlindəki almanı ikiyə bölsən, yarım alma nəyə bənzəyər?|Digər yarısına|Armuda|Tam almaya|Bana
+Məntiq|Dəyirmi stolda oturub şahmat oynayan iki nəfərdən hər ikisi eyni vaxtda uddu. Necə ola bilər?|Onlar bir-biri ilə deyil, başqa rəqiblərlə oynayırdılar|Bərabərə qaldılar|Hərəsi öz fiqurunu yedi|Oyun yarımçıq qaldı
+Məntiq|Nə qədər islanırsa, o qədər qurudan şey nədir?|Dəsmal|Çətir|Sabun|Buz
+Məntiq|Çoxlu dişləri var, amma dişləyə bilmir. Bu nədir?|Daraq|Qurd|Aslan|Köpəkbalığı
+Məntiq|Ağılsız deyil, amma tək gözü var; heç nə görmür, amma paltar tikir. Bu nədir?|İynə|Qayçı|Düymə|Ütü
+Məntiq|Boynu var, başı yoxdur; qolları var, əlləri yoxdur. Bu nədir?|Köynək|Şalvar|Papaq|Çəkmə
+Məntiq|Onu qırmadan istifadə etmək olmur. Bu nədir?|Yumurta|Qələm|Stəkan|Qapı
+Məntiq|Hansı açar qapını açmır, amma musiqiyə başlamağa kömək edir?|Skripka açarı (Sol açarı)|Ev açarı|Maşın açarı|Qıfıl açarı
+Məntiq|Sizin olan, amma başqalarının sizdən daha çox işlətdiyi şey nədir?|Adınız|Telefonunuz|Ayaqqabınız|Çantanız
+Məntiq|Hansı şey suya düşsə də islanmaz?|İşıq / Kölgə|Kağız|Pambıq|Duz
+Məntiq|Hansı yolun üstündə maşın getməz?|Süd Yolu (qalaktika) və ya dəmir yolu|Asfalt yol|Daş yol|Kənd yolu
+Məntiq|Bir adam yağışın altında çətirsiz və papaqsız gəzirdi, amma bircə tükü belə islanmadı. Niyə?|O adam keçəl idi|Yağış yağmırdı|Çox sürətli qaçırdı|Plastik tükü var idi
+Məntiq|İki nəfər eyni gündə, eyni ildə, eyni anadan doğulublar, amma əkiz deyillər. Necə?|Üçəm və ya dördəmdirlər|Fərqli əsrlərdədirlər|Səhv yazılıb|Dostdurlar
+Məntiq|Ağzı açıq olanda hamı içindən baxır, bağlı olanda gizli saxlayır. Bu nədir?|Kitab|Çaydan|Soyuducu|Divar
+Məntiq|Hansı ayaqqabını heç kim geyinə bilməz?|At nalı (və ya təkər şini)|İdman ayaqqabısı|Çəkmə|Sandal
+Məntiq|Hər gün yeni vərəqi düşür, ilin sonunda isə hamısı bitir. Bu nədir?|Təqvim|Ağac|Qəzet|Dəftər
+Diqqət|Əgər saatda 60 km sürətlə gedən qatar cənubdan şimala gedirsə və elektrik qatarıdırsa, tüstüsü hansı tərəfə gedər?|Elektrik qatarının tüstüsü olmur!|Cənuba|Şimala|Şərqə
+Diqqət|30-u yarıya bölüb üzərinə 10 gəlsəniz neçə alınar?|70 (30 ÷ 0,5 = 60, üstəgəl 10 = 70!)|25|15|40
+Diqqət|Bir həkim sizə 3 həb verib hər yarım saatdan bir 1-ni atmağı tapşırdı. Həblər neçə vaxta bitər?|1 saata (0-cı dəq, 30-cu dəq, 60-cı dəq)|1,5 saata|3 saata|45 dəqiqəyə
+Diqqət|Bakıdan Gəncəyə gedən təyyarə düz sərhəd xəttinin üstündə qəza etsə, sağ qalanları harada dəfn edərlər?|Sağ qalanları dəfn etməzlər!|Bakıda|Gəncədə|Yevlaxda
+Diqqət|Mühərriksiz qayıqda 100 kq yük varsa və 50 kq daş suya atılsa, çayın suyu qayığın altına necə təsir edər?|Qayıq yüngülləşər, su səviyyəsi cüzi dəyişər (daş suya düşdüyü üçün)|Qayıq dərhal batar|Qayıq uçar|Daş qayığa qayıdar
+Diqqət|Bir ağacda 10 alma var. Külək əsdi və yarısı yerə düşdü. Ağacda və yerdə birlikdə neçə alma var?|Yenə 10 alma|5 alma|15 alma|20 alma
+Diqqət|Qış gecəsi qar yağır, qatar 80 km/saatla gedir, külək sağdan əsir. Qara pişiyin gözü hansı rəngdə görünər?|Qaranlıqda parıldamasa görünməz (ya da öz göz rəngində)|Yalnız ağ|Yalnız mavi|Görünməz çünki qatar gedir
+Diqqət|Musa peyğəmbər gəmisinə hər heyvandan neçəsini mindirmişdi?|Musa deyil, Nuh peyğəmbər mindirmişdi!|2 ədəd|7 ədəd|1 ədəd
+Diqqət|Bir kvadratın bir küncünü kəssəniz, neçə küncü qalar?|5 künc|3 künc|2 künc|4 künc
+Diqqət|Hansı halda 2-yə baxıb "10" deyirik?|Saatda dəqiqə əqrəbi 2-nin üstündə olanda ("10 dəqiqə")|Riyaziyyat imtahanında|Təqvimdə|Xəritədə
+Məntiq|1-dən 100-ə qədər olan ədədləri yazanda "9" rəqəmi neçə dəfə işlənir?|20 dəfə (9, 19...89, 90..99)|10 dəfə|11 dəfə|19 dəfə
+Məntiq|İki ədədin cəmi 10, fərqi isə 4-dür. Böyük ədəd hansıdır?|7 (7 + 3 = 10, 7 - 3 = 4)|6|8|5
+Məntiq|3 pişik 3 siçanı 3 dəqiqədə tutursa, 100 pişik 100 siçanı neçə dəqiqədə tutar?|3 dəqiqədə|100 dəqiqədə|300 dəqiqədə|1 dəqiqədə
+Məntiq|Bir ilbiz 10 metrlik quyunun dibindədir. Gündüz 3 metr qalxır, gecə 2 metr sürüşür. Neçənci gün çölə çıxar?|8-ci gün (7 gündə 7m, 8-ci gün +3m = 10m!)|10-cu gün|9-cu gün|5-ci gün
+Məntiq|Hansı saat gün ərzində 2 dəfə tam düz vaxtı göstərir?|Dayanmış (xarab) saat|5 dəqiqə geri qalan saat|Elektron saat|Qum saatı
+Məntiq|Üç qız dost kafeyə getdi, hesabları eyni gəldi, cəmi 30 manat verdilər. Amma bir şeyi unutmuşdular: biri digərinin əkizi idi? Xeyr, əgər 3 dost 3 dəqiqəyə 3 çay içirsə, 6 dost eyni sürətlə 6 çayı neçə dəqiqəyə içər?|3 dəqiqəyə|6 dəqiqəyə|18 dəqiqəyə|1 dəqiqəyə
+Məntiq|Bir otağın 4 küncü var. Hər küncdə 1 pişik oturub, hər pişiyin qarşısında 3 pişik var. Otaqda cəmi neçə pişik var?|4 pişik|16 pişik|12 pişik|8 pişik
+Məntiq|İki nəfər çaydan keçməlidir, qayıq isə yalnız 1 nəfəri daşıyır. İkisi də qarşı sahilə keçə bilir. Necə?|Onlar çayın əks sahillərində idilər|Qayıq ikiyə bölündü|Üzərək keçdilər|Körpü tikdilər
+Məntiq|Hansı ədədi özünə vurduqda 1-dən kiçik olur (müsbət ədədlərdən)?|0 və 1 arasındakı kəsr ədədi (məs. 0,5 × 0,5 = 0,25)|2|1|10
+Məntiq|Əgər dünən sabah olsaydı, bu gün cümə olardı. Bəs bu gün əslində hansı gündür?|Çərşənbə və ya bazar (dünən = şənbə -> bazar; sabah = cümə axşamı -> çərşənbə; "dünən (şənbə) sabah olsaydı -> bu gün bazar" və ya "dünən (cümənin sabahı=şənbə)" — ən klasik cavab: Bazar günü!)|Bazar ertəsi|Çərşənbə axşamı|Cümə
+Tapmaca|Gecə-gündüz gedir, heç yorulmur; ayağı yox, əli yox, amma bizə vaxtı deyir. Bu nədir?|Saat|Külək|Çay|Gəmi
+Tapmaca|Biri deyir: "Mən gedim". Biri deyir: "Mən qalım". Biri deyir: "Mən yellənim". (Çay, daş, qamış)|Çay, daş və qamış|Günəş, ay və ulduz|Qələm, dəftər və pozan|Ev, qapı və pəncərə
+Tapmaca|Qapağı açılar, içindən musiqi deyil, soyuq çıxar. Bu nədir?|Soyuducu|Soba|Mikrodalğalı|Televizor
+Tapmaca|Özü təkdir, amma həmişə cüt gəzirlər (qış geyimi). Bu nədir?|Əlcək və ya corab|Papaq|Şərf|Kəmər
+Tapmaca|Ağzı var, danışmaz; içində alov daşıyar, yanmaz. Bu nədir?|Kamin / Soba|Qazan|Çaydan|Fincan
+Tapmaca|Məni görəndə gülümsəyirsən, mən də sənə gülümsəyirəm. Mən kiməm?|Güzgüdəki əksin|Şəkil|Dostun|Divar
+Tapmaca|Səninlə böyüyür, səninlə gedir, amma çəkisi sıfırdır. Bu nədir?|Kölgən (və ya yaşın)|Çantan|Ayaqqabın|Saatın
+Tapmaca|Ağ kağızın üstündə iz qoyur, özü isə getdikcə kiçilir. Bu nədir?|Karandaş / Təbaşir|Xətkeş|Silgi|Dəftər
+Tapmaca|Bir ucu yaşıl, bir ucu qara, əldə tutsan yazar vərəqə ara. Bu nədir?|Qələm|Fırça|Qaşıq|Bıçaq
+Tapmaca|Buz kimi soyuqdur, şirin meyvə dadır, yayda uşaqların ən sevimlisidir. Bu nədir?|Dondurma|Çay|Şorba|Çörək
+Tapmaca|Qapını döyməz, zəngi basmaz, amma hər evə pəncərədən girər. Bu nədir?|Günəş işığı|Pişik|Poçtalyon|Külək
+Tapmaca|Qanadları fırlanır, amma uçmur; külək əsəndə işləyir. Bu nədir?|Yel dəyirmanı (və ya külək turbini)|Təyyarə|Helikopter|Quş
+Tapmaca|Dişləri var, yemək yemir; saçlarımızı səliqəyə salır. Bu nədir?|Daraq|Mişar|Çəngəl|Açar
+Tapmaca|Su ilə doludur, amma içərisinə nə qədər su töksən də, dibi dəlik deyilsə daşmaz? Xeyr, əgər qab ələkdirsə, içi su saxlamaz. Bəs içi dəlik olsa da su saxlayan nədir?|Süngər (qubka)|Stəkan|Boşqab|Çömçə
+Tapmaca|Qalın qabığı var, yaşıl zolaqlıdır, içi isə qırmızı və şirindir. Bu nədir?|Qarpız|Qovun|Kələm|Balqabaq
+Tapmaca|Yüz qat geyinib, soyundursan gözündən yaş gələr. Bu nədir?|Soğan|Kələm|Sarımsaq|Turp
+Tapmaca|Başında tacı var, kral deyil; səhər tezdən hamını oyadar, saat deyil. Bu nədir?|Xoruz|Qartal|Tavus quşu|Bayquş
+Tapmaca|Ağacdan düşər, qabığı qırılar, içindən beyinə bənzər ləpə çıxar. Bu nədir?|Qoz|Fındıq|Şabalıd|Badam
+Tapmaca|Uzun qulaqları var, kökü çox sevir, sürətlə tullanır. Bu nədir?|Dovşan|Kirpi|Tülkü|Dələ
+Tapmaca|İki təkəri var, benzinsiz gedir, ayaqla pedalı fırlanır. Bu nədir?|Velosiped|Motosiklet|Avtobus|Tramvay
+Məntiq|Hansı söz həm əvvəldən, həm də tərsinə oxunanda eyni qalır (palindrom)?|Kələk|Kitab|Qələm|Bakı
+Məntiq|Azərbaycan dilində "Ət" sözünü tərsinə oxuduqda hansı mənalı söz alınır?|Tə (hərf hecası) — bəs "Yaxşı, onda 'Qol' yox, 'Zar'?" Ən məşhur nümunə: "Az" tərsinə "Za", "Yaz" tərsinə "Zay"dır — deməli düzgün cavab: "Yaz" -> "Zay"!|Kitab -> Batık|Qələm -> Mələq|Ev -> Və
+Məntiq|"Daş" sözünü tərsinə oxuduqda hansı mənalı söz alınır?|Şad|Qəm|Su|Yol
+Məntiq|Ardıcıllığı tamamlayın: 2, 6, 12, 20, 30, ...|42 (+4, +6, +8, +10, +12)|36|40|48
+Məntiq|Ardıcıllığı tamamlayın (Fibonaççi): 1, 1, 2, 3, 5, 8, 13, ...|21|18|20|24
+Məntiq|Ardıcıllığı tamamlayın: 1, 4, 9, 16, 25, ...|36 (kvadratlar)|30|32|49
+Məntiq|Hansı fiqurun tərəflərinin sayı ən azdır?|Üçbucaq (3 tərəf)|Kvadrat|Beşbucaqlı|Altıbucaqlı
+Məntiq|Bir pizzanı cəmi 3 düz bıçaq kəsimi ilə maksimum neçə hissəyə bölmək olar (hissələri üst-üstə qoymadan, 2D müstəvidə)?|7 hissəyə|6 hissəyə|4 hissəyə|8 hissəyə
+Məntiq|Bir dairəvi tortu cəmi 3 düz kəsimlə (3D-də — üfüqi kəsim daxil) maksimum neçə hissəyə bölmək olar?|8 hissəyə|6 hissəyə|4 hissəyə|5 hissəyə
+Məntiq|Əgər 5 maşın 5 detalı 5 dəqiqədə istehsal edirsə, 100 maşın 100 detalı neçə dəqiqədə istehsal edər?|5 dəqiqədə|100 dəqiqədə|20 dəqiqədə|500 dəqiqədə
+Məntiq|Bir səbətdə 3 alma var. Siz 2 alma götürdünüz. Neçə almanız var?|2 alma (götürdükləriniz!)|1 alma|3 alma|5 alma
+Məntiq|İki nəfər şahmat oynadı və 5 partiya keçirdi. Hər biri 3 dəfə qalib gəldi (heç-heçə olmadan). Necə?|Onlar bir-biri ilə oynamırdılar|Biri 2 dəfə uduzdu|Partiyalar sayılmadı|Rəqəm səhvdir
+Məntiq|Bir ildə 7 ay 31 gündür. Neçə ayda 30 gün var (ən azı)?|11 ayda (Fevral xaric hamısında ən azı 30 gün var!)|4 ayda|7 ayda|6 ayda
+Məntiq|Bir adam 12-ci mərtəbədə yaşayır. Hər səhər liftlə 1-ə düşür, axşam isə yalnız 7-yə qədər liftlə qalxıb qalanını piyada gedir (yağışlı günlər xaric). Niyə?|Adam qısa boyludur, yalnız 7 düyməsinə çatır (yağışda çətirlə 12-yə basır)|İdman etmək üçün|Lift 7-də xarabdır|7-də dostu yaşayır
+Məntiq|Hansı şeydə şəhərlər var, amma evlər yox; meşələr var, amma ağaclar yox; çaylar var, amma su yox?|Xəritədə|Şəkildə|Kitabda|Yuxuda
+Məntiq|Nə qədər bərk sıxsanız, bir o qədər əlinizdən çıxar (hava/su/sabun). Sabun əldən niyə sürüşür?|Sabun su ilə sürüşkən təbəqə yaradır|Ağır olduğu üçün|İsti olduğu üçün|Maqnit itələyir
+Məntiq|Hər kəs onu paylaşmaq istəyir, amma bölüşdükdən sonra artıq sirr olmur. Bu nədir?|Sirr|Pul|Çörək|Kitab
+Məntiq|Məni yemirlər, amma mənsiz yeməklər dadsız olur. Bu nədir?|Duz|Qab|Bıçaq|Süfrə
+Məntiq|Səssiz-səmirsiz qapıları açır, amma özü içəri girmir. Bu nədir?|Açar|Külək|İşıq|Zəng
+Məntiq|Ayaqları var, amma yerimir; arxası var, amma uzanmır. Bu nədir?|Stul / Kreslo|İt|Avtomobil|Saat
+Diqqət|Tələbə saat 22:00-da yatmağa gedib mexaniki əqrəbli saatını səhər 09:00-a qursa, saat neçə saat sonra çalacaq?|11 saat sonra|1 saat sonra|9 saat sonra|13 saat sonra
+Diqqət|Əgər saat 20:00-da yatıb köhnə əqrəbli zəngli saatı 09:00-a qursanız, saat neçədə çalar?|21:00-da (1 saat sonra, çünki əqrəbli saat AM/PM ayırmır!)|09:00-da (13 saat sonra)|Gecə 00:00-da|Heç çalmaz
+Diqqət|Sarı evin sağında qırmızı ev, solunda mavi ev var. Bəs Ağ Ev haradadır?|Vaşinqtonda (ABŞ-da)|Ortada|Solda|Sağda
+Diqqət|"Qırmızı dənizdə atılan ağ daş nə hala düşər?"|İslanar (suyun dibinə düşər)|Qırmızı olar|Əriyər|Uçar
+Diqqət|İlin hansı ayında insanlar statistik olaraq ən az şam yandırıb ən az elektrik işlədirlər (zarafatcıl tapmaca)?|Fevral (ən qısa ay olduğu üçün)|Mart|Oktyabr|Noyabr
+Diqqət|4 dəfə 4 ədədi ilə sadə toplama-bölmə-vurma işlədərək 20 almaq olarmı?|(4 ÷ 4 + 4) × 4 = 20|Xeyr, mümkün deyil|Yalnız 16 alınar|Yalnız 24 alınar
+Diqqət|Bir adam əlini suya saldı, amma əli islanmadı. Suya nə olmuşdu?|Su buz (donmuş) halında idi|Su çox isti idi|Əli rezin idi|Su qabdan tökülmüşdü
+Diqqət|Hansı halda 3 nəfər tək bir çətirin altında durub heç biri islanmır?|Yağış yağmayanda!|Çətir 10 metr olanda|Qaçanda|Gecə vaxtı
+Diqqət|İki əkiz bacıdan birinin doğum günü yazda, digərininki payızda ola bilərmi?|Bəli, biri Şimal yarımkürəsində, digəri Cənub yarımkürəsində yaşayırsa (fəsillər tərsdir)!|Əsla mümkün deyil|Yalnız 100 il fərqlə|Yalnız ayda
+Diqqət|Bir yük maşını körpünün altından keçəndə hündürlüyü cəmi 2 santimetr artıq olduğu üçün ilişib qaldı. Ən sadə çıxış yolu nədir?|Təkərlərin havasını bir az boşaltmaq|Körpünü sökmək|Maşını kəsmək|Yağışı gözləmək
+Məntiq|Hansı ədədi tərsinə çevirsəniz (180° döndərsəniz) böyüyər?|6 (9-a çevrilər)|8|0|1
+Məntiq|Hansı riyazi işarəni 4 ilə 5 arasına qoysaq, 4-dən böyük, amma 5-dən kiçik ədəd alınar?|Vergül (4,5)|Toplama (+)|Vurma (×)|Çıxma (-)
+Məntiq|Riyaziyyatda 0! (sıfır faktorial) nəyə bərabərdir?|1-ə|0-a|Sonsuzluğa|-1-ə
+Məntiq|Bir qəpiyi 10 dəfə atsanız və 10-u da xəritə (gerb) düşsə, 11-ci atışda gerb düşmə ehtimalı nə qədərdir?|50% (əvvəlki atışlar növbəti atışa təsir etmir)|99%|1%|0%
+Məntiq|Ardıcıllıqdakı artıq sözü tapın: Alma, Armud, Banan, Pomidor, Şaftalı|Bəs botaniki cəhətdən? Hamısı meyvədir! Amma mətbəxdə adətən tərəvəz sayılanı — Pomidor!|Alma|Armud|Şaftalı
+Məntiq|Hansı söz qrupundan fərqlidir: Bakı, Gəncə, Ankara, Şəki, Quba|Ankara (Azərbaycan şəhəri deyil)|Bakı|Şəki|Quba
+Məntiq|Bir yarışda 10 şam var idi, 3-ü söndü, qalanları axıradək yandı. Neçə şam qaldı?|3 şam|7 şam|10 şam|0 şam
+Məntiq|Hansı nəqliyyat vasitəsinin adı həm əvvəldən, həm də axırdan eyni oxunur?|Kayak (kajak)|Qatar|Təyyarə|Gəmi
+Məntiq|"Kimin nə qədər pulu var?" sualında Əlinin pulu Vəlinin pulunun 2 qatıdır, ikisinin birlikdə 30 manatı var. Əlinin neçə manatı var?|20 manat|10 manat|15 manat|25 manat
+Məntiq|Bir kitabın səhifələrini 1-dən 20-yə qədər nömrələmək üçün neçə rəqəm yazmaq lazımdır?|31 rəqəm (1..9 = 9, 10..20 = 11×2 = 22)|20 rəqəm|40 rəqəm|29 rəqəm
+Tapmaca|Bütün fəsillərdə yaşıl donunu çıxarmayan ağac hansıdır?|Şam (küknar) ağacı|Alma ağacı|Ərik ağacı|Çinar ağacı
+Tapmaca|Gözəl rəngləri var, yağışdan sonra çıxar, körpüyə bənzər, amma üstündən keçilməz. Bu nədir?|Göy qurşağı|Şəlalə|Dağ|Bulud
+Tapmaca|Qapısı yoxdur, pəncərəsi yoxdur, içində beş nəfər qardaş oturur. Bu nədir?|Əlcək|Corab|Ayaqqabı|Papaq
+Tapmaca|Dörd ayağı var, amma tərpənməz; üstündə hamı yemək yeyər. Bu nədir?|Stol (masa)|Kreslo|Çarpayı|Şkaf
+Tapmaca|Başqa hər şeyi göstərir, amma özünü göstərə bilmir. Bu nədir?|Güzgü|Lampa|Eynək|Televizor
+Tapmaca|Gecə göydə parlayar, pəncərədən baxıb səssizcə gülər. Bu nədir?|Ay|Stul|Saat|Kitab
+Tapmaca|Uzun boylu ağacdır, başında tacı var, dəniz kənarında bitər, qozu var. Bu nədir?|Kokos palması|Palıd|Cökə|Şabalıd
+Tapmaca|Kiçik bir qutudur, içi dolu qızılı çubuqlar, başı qırmızı. Bu nədir?|Kibrit qutusu|Qələm qabı|Pul kisəsi|Zərf
+Tapmaca|Uzaqdan baxsan ağ təpə, yaxınlaşsan şirin ləpə (məhsul). Bu nədir?|Pambıq|Qar|Duz|Un
+Tapmaca|Gecə göydə parlayar, nə lampadır, nə də ulduz; ayın içində böyüyüb kiçilər. Bu nədir?|Ay|Günəş|Kometa|Meteor
+Məntiq|5 toyuq 5 günə 5 yumurta qoyursa, 10 toyuq 10 günə neçə yumurta qoyar?|20 yumurta (1 toyuq 5 günə 1 yumurta qoyur -> 10 günə 2 yumurta -> 10×2 = 20)|10 yumurta|100 yumurta|50 yumurta
+Məntiq|Bir ata oğlundan 24 yaş böyükdür. 4 ildən sonra aralarındakı yaş fərqi neçə olacaq?|Yenə 24 yaş (yaş fərqi dəyişmir)|28 yaş|20 yaş|12 yaş
+Məntiq|Saat 12:00-dır. 1 saatdan sonra saat neçə olacaq? Bəs 25 saatdan sonra saat neçə olacaq?|13:00 (gündüz 1)|12:00|14:00|01:00 (gecə)
+Məntiq|Bir zəri atdıqda 6-dan böyük ədəd düşmə ehtimalı nə qədərdir?|0 (mümkün deyil, zərdə 1–6 var)|1/6|50%|1
+Məntiq|Bir şahmat taxtasında cəmi neçə xana var?|64 xana (8×8)|32 xana|100 xana|48 xana
+Məntiq|Şahmatda ilk gedişi həmişə hansı rəngli fiqurlar edir?|Ağlar|Qaralar|Püşklə seçilir|Qırmızı fiqurlar
+Məntiq|Şahmatda yalnız diaqonal üzrə hərəkət edən fiqur hansıdır?|Fil|Top|At|Şah
+Məntiq|Şahmatda başqa fiqurların üstündən tullana bilən yeganə fiqur hansıdır?|At|Vəzir|Fil|Piyada
+Məntiq|Bir kubun neçə üzü, neçə tili və neçə təpə nöqtəsi var?|6 üzü, 12 tili, 8 təpəsi|4 üzü, 8 tili, 4 təpəsi|8 üzü, 12 tili, 6 təpəsi|6 üzü, 6 tili, 6 təpəsi
+Məntiq|Üçbucağın daxili bucaqlarının cəmi müstəvi üzərində neçə dərəcədir?|180 dərəcə|360 dərəcə|90 dərəcə|270 dərəcə
+Məntiq|Dördbucaqlının daxili bucaqlarının cəmi neçə dərəcədir?|360 dərəcə|180 dərəcə|540 dərəcə|90 dərəcə
+Məntiq|Düzbucaqlı üçbucaqda Pifaqor teoremi necə ifadə olunur?|a² + b² = c²|a + b = c|2a + 2b = c|a × b = c²
+Məntiq|Bir dairənin mərkəzindən keçən ən uzun vətər nə adlanır?|Diametr|Radius|Qövs|Toxunan
+Məntiq|Bir həftədə neçə saat var?|168 saat (7 × 24)|140 saat|240 saat|120 saat
+Məntiq|Bir sutkada neçə dəqiqə var?|1440 dəqiqə (24 × 60)|3600 dəqiqə|600 dəqiqə|720 dəqiqə
+Məntiq|Bir saatda neçə saniyə var?|3600 saniyə|600 saniyə|1440 saniyə|86400 saniyə
+Məntiq|Roma rəqəmlərində "X", "L" və "C" hərfləri hansı ədədləri bildirir?|10, 50, 100|5, 50, 500|10, 20, 30|100, 500, 1000
+Məntiq|Roma rəqəmlərində "XIV" hansı ədəddir?|14|16|4|24
+Məntiq|Roma rəqəmlərində "MMXXVI" neçənci ili göstərir?|2026|2016|1926|2126
+Məntiq|İkilik (binary) say sistemində yalnız hansı iki rəqəmdən istifadə olunur?|0 və 1|1 və 2|0 və 9|A və B
+Diqqət|Əgər A = 1, B = 2, C = 3 olarsa, "CAB" kodu nəyə bərabər olar?|312|123|213|321
+Diqqət|Hansı sözün bütün saitləri "ə" hərfindəndir?|"Məsələ" (və ya "Kələm", "Dərə")|"Kitab"|"Qələm"|"Otaq"
+Diqqət|Azərbaycan əlifbasında neçə hərf var?|32 hərf|26 hərf|33 hərf|29 hərf
+Diqqət|Azərbaycan əlifbasında neçə sait səs var?|9 sait (a, e, ə, ı, i, o, ö, u, ü)|5 sait|7 sait|12 sait
+Diqqət|Əgər əlinizdə 5 litrlik və 3 litrlik boş qablar varsa, çaydan düz 4 litr su necə ölçərsiniz?|5-lik doldurub 3-lüyə boşaldıb (2L qalır), 3-lüyü boşaldıb 2L-i ora töküb, 5-liyi yenidən doldurub 3-lüyü tamamlayanda 5-likdə 4L qalır!|Mümkün deyil|Gözəyarı tökməklə|Qabları kəsməklə
+Diqqət|Üç açar üç müxtəlif qıfıla aiddir. Ən pis halda hamısının hansı qıfıla uyğun gəldiyini dəqiq tapmaq üçün neçə sınaq kifayətdir?|3 sınaq (birinciyə max 2, ikinciyə max 1, üçüncü avtomatik bilinir)|9 sınaq|6 sınaq|1 sınaq
+Diqqət|Bir otağın xaricində 3 elektrik açarı, içində 3 lampa var. Otağa yalnız 1 dəfə girib hansı açarın hansı lampaya aid olduğunu necə bilərsiniz?|Birini 5 dəq yandırıb söndürmək, ikincini açıq saxlamaq, üçüncüyə toxunmamaq — otaqda yanan 2-ci, isti olan 1-ci, soyuq sönülü 3-cüdür!|Mümkün deyil|Divarı deşməklə|Şüşəni qırmaqla
+Diqqət|İki ədədin hasili 36, cəmi isə 13-dür. Bu ədədlər hansılardır?|4 və 9|6 və 6|3 və 12|2 və 18
+Diqqət|Bir qatarda 10 vaqon var. Sizin vaqon öndən sayanda 4-cüdürsə, arxadan sayanda neçəncidir?|7-ci|6-cı|4-cü|8-ci
+Diqqət|Bir sırada 15 şagird durub. Samir soldan 6-cıdırsa, sağdan neçəncidir?|10-cu|9-cu|11-ci|8-ci
+Məntiq|Hansı nəticə daha böyükdür: 1 × 2 × 3 × 4 × 5 × 0, yoxsa 1 + 2 + 3 + 4 + 5?|1 + 2 + 3 + 4 + 5 (= 15, hasil isə 0-dır!)|Hasil (= 120)|İkisi də bərabərdir|Hasil 15-dir
+Məntiq|Əgər saat 10:00-da Bakıdan çıxan qatar 100 km/saat sürətlə, 11:00-da Gəncədən çıxan digər qatar isə 80 km/saat sürətlə bir-birinə qarşı gəlirsə, görüşdükləri anda hansı Bakıya daha yaxın olacaq?|Eyni məsafədə olacaqlar (çünki görüşdükləri nöqtə eynidir!)|Bakıdan çıxan|Gəncədən çıxan|Müəyyən etmək olmur
+Məntiq|Bütün tərəfləri bərabər olan düzbucaqlı necə adlanır?|Kvadrat|Romb|Trapesiya|Üçbucaq
+Məntiq|İki paralelin (düz xətlərin) müstəvi üzərində neçə kəsişmə nöqtəsi var?|Heç bir (0 — paralel xətlər kəsişmir)|1|2|Sonsuz sayda
+Məntiq|Bir ilin yarısı neçə aydır?|6 ay|12 ay|4 ay|3 ay
+Məntiq|Saat 18:00-dan 22:30-a qədər neçə saat vaxt keçir?|4 saat 30 dəqiqə|3 saat 30 dəqiqə|5 saat|4 saat
+Məntiq|30% endirimlə 70 manata satılan paltarın endirimdən əvvəlki qiyməti neçə manat idi?|100 manat|91 manat|110 manat|85 manat
+Məntiq|100 manatlıq məhsul əvvəl 10% bahalaşıb, sonra yeni qiymətdən 10% ucuzlaşarsa son qiymət neçə olar?|99 manat|100 manat|101 manat|90 manat
+Məntiq|Bir bağda 12 alma ağacı var, hər ağacda 12 budaq, hər budaqda 12 meyvə olarsa... Xeyr, "Hansı ağacda armud bitməz?"|Alma ağacında|Armud ağacında|Heyva ağacında|Meşədə
+Məntiq|Səhər yeməyində 2 yumurta 4 dəqiqəyə bişirsə, 6 yumurta eyni qazanda birlikdə neçə dəqiqəyə bişər?|4 dəqiqəyə|12 dəqiqəyə|24 dəqiqəyə|6 dəqiqəyə
+Tapmaca|Səhər-axşam fırlanır, yerindən heç tərpənmir (qapı hissəsi). Bu nədir?|Qapı dəstəyi / Qapının özü|Pəncərə|Xalça|Masa
+Tapmaca|Həm meyvədir, həm də köhnə telefon markası (və ya texnologiya brendi) adındadır. Bu nədir?|Alma (Apple)|Armud|Şaftalı|Nar
+Tapmaca|Yağış yağanda açılar, gün çıxanda bağlanar. Bu nədir?|Çətir|Pəncərə|Qapı|Kitab
+Tapmaca|Ağ paltarlı həkim deyil, amma dişləri ağardır; hər səhər ağzımızda gəzir. Bu nədir?|Diş fırçası (və ya məcun)|Qaşıq|Daraq|Süfrə
+Tapmaca|İçi qaranlıqdır, amma düyməsini basanda otağı işıqlandırır. Bu nədir?|Fənər / Lampa|Soyuducu|Çaydan|Ütü
+Tapmaca|İsti olanda əriyir, soyuq olanda bərkiyir; qızdırmasız da qabı bəzəyir. Bu nədir?|Şokolad / Yağ|Dəmir|Daş|Kağız
+Tapmaca|Hər gün yüzlərlə xəbər daşıyır, amma bir kəlmə də danışmır. Bu nədir?|Qəzet (və ya xəbər saytı)|Radio|Mikrofon|Zəng
+Tapmaca|Qolu var — əli yoxdur; başı var — gözü yoxdur; qıfılı açar — özü girməz. Bu nədir?|Açar|Çəkic|Bıçaq|Qələm
+Tapmaca|Gözəl oxuyur, qanadları yoxdur; nağıllar deyir, ağzı yoxdur. Bu nədir?|Qrammofon / Musiqi pleyeri|Bülbül|Kamança|Kitab
+Tapmaca|Süfrənin başında durur, içinə isti çay tökülür, burnundan buxar çıxır. Bu nədir?|Çaydan / Samovar|Fincan|Qazan|Boşqab
+Məntiq|Bir adam 1995-ci ildə 15 yaşında idi, 2000-ci ildə isə 10 yaşında idi. Bu necə ola bilər?|Eramızdan əvvəl (e.ə.) yaşayırdı!|Saat geri işləyirdi|Sənəd səhvidir|Mümkün deyil
+Məntiq|Bir qəssab 1.85 boyundadır və 43 nömrə ayaqqabı geyinir. O, nə çəkir?|Ət çəkir!|90 kiloqram|43 kiloqram|Dəmir çəkir
+Məntiq|İki bacı bir-birini sevər, biri ağ, biri qara; dünya döndükcə növbə ilə gələrlər. Bunlar nədir?|Gecə və gündüz|Qış və yay|Yer və Ay|Od və su
+Məntiq|Üç fərqli ədəd: həm cəmi, həm də hasili eynidir (müsbət tam ədədlər). Hansılardır?|1, 2 və 3 (1+2+3 = 6; 1×2×3 = 6)|2, 2 və 2|1, 3 və 4|2, 3 və 4
+Məntiq|Hansı rəqəmi sildikdə 1000-dən kiçik, 100-dən böyük... yox: "Hansı 2 rəqəmli ədədin rəqəmlərinin yerini dəyişdikdə 9 vahid artır?"|Məsələn 12 -> 21, 23 -> 32, 34 -> 43!|19 -> 91|11 -> 11|25 -> 52
+Məntiq|Bir futbol matçından əvvəl oyunun hesabını 100% dəqiq bilmək olarmı?|Bəli — oyun başlamamış hesab həmişə 0:0-dır!|Xeyr, mümkün deyil|Yalnız qapıçı bilir|Yalnız hakim bilir
+Məntiq|Hansı əl ilə çay qarışdırmaq daha yaxşıdır?|Qaşıq olan əl ilə (əllə deyil, qaşıqla!)|Sağ əl ilə|Sol əl ilə|İki əllə
+Məntiq|İki stəkanın ikisində də su var. Birində isti, birində soyuq. Hansında buz parçası daha tez əriyər?|İsti su olan stəkanda|Soyuq su olan stəkanda|İkisində eyni vaxtda|Heç birində əriməz
+Məntiq|Bir adam atla cümə günü şəhərə gəldi, 3 gün qalıb cümə günü getdi. Necə?|Atın adı "Cümə" idi!|Həftə 3 gün idi|Səhv sayıb|Geri qayıdıb
+Məntiq|Hansı sözün birinci 2 hərfini silsən yenə eyni səslənir? Xeyr — "Hansı söz 5 hərflidir, 2 hərfini silsən də '1' qalır?"|"BİRLİK"? Yox, ingiliscə deyil, azərbaycanca: "BİRİNCİ" -> ilk/son deyil, bəs "ÜÇÜNCÜ"? "BEŞİNCİ"? "ONUNCU"? — azərbaycanca "İKİLİ" sözündən "Lİ" getsə "İKİ" qalar!|Kitab|Qələm|Masa
+Məntiq|3 kibrit çöpü ilə 4 rəqəmini Roma rəqəmi kimi necə yazmaq olar?|IV (I + V iki çöp = 3 çöp!)|IIII|VI|XI
+Məntiq|Bir qrup ördək uçur: biri öndə, ikisi arxada; biri arxada, ikisi öndə; biri ortada, ikisi kənarda. Cəmi neçə ördək var?|3 ördək (bir sırada uçurlar)|6 ördək|9 ördək|5 ördək
+Məntiq|Bir adam 10 mərtəbəli binanın 10-cu mərtəbəsindən pəncərədən atıldı, amma heç bir yerini əzmədi. Necə?|İçəri tərəfə — otağın içinə atıldı (ya da 1-ci mərtəbədən yox, pəncərədən içəri)!|Uça bilirdi|Paraşütü var idi|Bina yerin altındaydı
+Məntiq|Hansı suala yalnız "Xeyr" deyə bilərsiniz (dürüst şəkildə)?|"Ölmüsən?"|"Yaşayırsan?"|"Oxuyursan?"|"Gülürsən?"
+Məntiq|Əgər saat 09:00-dan 17:00-a qədər hər saatın tamamında zəng vurursa, zəng cəmi neçə dəfə vurular?|9 dəfə (9, 10, 11, 12, 13, 14, 15, 16, 17)|8 dəfə|7 dəfə|10 dəfə
+Məntiq|Bir şirniyyat qutusunda 10 ağ və 10 qara konfet var. Gözünüz bağlı şəkildə eyni rəngdən ən azı 2 konfet çıxarmaq üçün minimum neçə konfet götürməlisiniz?|3 konfet|11 konfet|2 konfet|12 konfet
+Məntiq|Qaranlıqda bir qutuda 10 cüt ağ və 10 cüt qara corab qarışıb. Eyni rəngli 1 cüt corab götürmək üçün minimum neçə tək corab çıxarmalısınız?|3 ədəd corab|21 ədəd corab|2 ədəd corab|11 ədəd corab
+Məntiq|Hansı fiqurun bucağı yoxdur?|Dairə (çevrə)|Üçbucaq|Kvadrat|Ulduz
+Məntiq|Bir taxtanı 4 hissəyə bölmək üçün 3 kəsim lazımdır və bu 6 dəqiqə çəkir. Eyni taxtanı 8 hissəyə bölmək neçə dəqiqə çəkər?|14 dəqiqə (7 kəsim × 2 dəq = 14 dəq)|12 dəqiqə|16 dəqiqə|8 dəqiqə
+Məntiq|Əli Vəlidən uzun, Həsən isə Əlidən uzundur. Ən qısa boylu kimdir?|Vəli|Əli|Həsən|İkisi eynidir

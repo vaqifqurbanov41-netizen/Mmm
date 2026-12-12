@@ -9,6 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aistudio.testbaza.core.domain.QuizQuestion
@@ -21,6 +23,17 @@ fun TestBazaRoot(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val isInspection = LocalInspectionMode.current
+    val adController = remember(context.applicationContext) {
+        TestBazaAdController(context.applicationContext)
+    }
+
+    LaunchedEffect(Unit) {
+        if (!isInspection) {
+            adController.preloadAll()
+        }
+    }
 
     var showToolsSheet by remember { mutableStateOf(false) }
     var showKeyEditor by remember { mutableStateOf(false) }
@@ -34,8 +47,12 @@ fun TestBazaRoot(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            viewModel.importFileUri(uri) {
-                showKeyEditor = true
+            viewModel.importFileUri(uri) { hasUnconfirmedKeys ->
+                adController.showNewTestImportAd(context.findActivity()) {
+                    if (hasUnconfirmedKeys) {
+                        showKeyEditor = true
+                    }
+                }
             }
         }
     }
@@ -100,6 +117,7 @@ fun TestBazaRoot(
             onOpenPdfPicker = launchPdfPicker,
             onOpenTxtPicker = launchDocumentPicker,
             onOpenPasteDialog = { showPasteDialog = true },
+            onOpenFunQuiz = viewModel::openFunQuizBank,
             onSelectImportRule = viewModel::setImportRule,
             onFinishExam = { viewModel.finishActiveExam(timedOut = false) },
             onExitExam = viewModel::exitExamMode,
@@ -112,6 +130,7 @@ fun TestBazaRoot(
                 onSelectRule = viewModel::setImportRule,
                 onPickFile = launchDocumentPicker,
                 onOpenPasteDialog = { showPasteDialog = true },
+                onOpenFunQuiz = viewModel::openFunQuizBank,
                 onOpenKeyEditor = { showKeyEditor = true },
                 onExportHtml = {
                     createHtmlLauncher.launch(viewModel.suggestedExportFilename())
@@ -206,8 +225,12 @@ fun TestBazaRoot(
                 selectedRule = uiState.importRule,
                 onSelectRule = viewModel::setImportRule,
                 onImportText = { title, body ->
-                    viewModel.importRawText(title, body) {
-                        showKeyEditor = true
+                    viewModel.importRawText(title, body) { hasUnconfirmedKeys ->
+                        adController.showNewTestImportAd(context.findActivity()) {
+                            if (hasUnconfirmedKeys) {
+                                showKeyEditor = true
+                            }
+                        }
                     }
                 },
                 onDismiss = { showPasteDialog = false },

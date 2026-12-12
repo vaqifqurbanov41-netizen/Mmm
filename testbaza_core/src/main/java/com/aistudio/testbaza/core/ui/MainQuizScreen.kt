@@ -126,6 +126,7 @@ fun MainQuizScreen(
     onOpenPdfPicker: () -> Unit,
     onOpenTxtPicker: () -> Unit,
     onOpenPasteDialog: () -> Unit,
+    onOpenFunQuiz: () -> Unit,
     onSelectImportRule: (AnswerRule) -> Unit,
     onFinishExam: () -> Unit,
     onExitExam: () -> Unit,
@@ -185,23 +186,32 @@ fun MainQuizScreen(
             )
         },
         bottomBar = {
-            if (!uiState.isLoading &&
+            val showQuizDock = !uiState.isLoading &&
                 !uiState.isImporting &&
                 (uiState.rawQuestions.isNotEmpty() || uiState.isExamActive) &&
                 uiState.mode != StudyMode.FLASHCARD &&
                 !uiState.isSessionFinished &&
                 uiState.currentSessionItem != null
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(vip.surface)
+                    .navigationBarsPadding(),
             ) {
-                QuizBottomDock(
-                    canGoPrev = uiState.currentIndex > 0,
-                    canUseJoker = !uiState.currentSessionItem!!.isAnswered,
-                    showMasteredButton = !uiState.isExamActive,
-                    isLastQuestion = uiState.currentIndex >= uiState.sessionItems.lastIndex,
-                    onPrev = onPrevQuestion,
-                    onJoker = onUseJoker5050,
-                    onMarkMastered = onMarkMastered,
-                    onNext = onNextQuestion,
-                )
+                if (showQuizDock) {
+                    QuizBottomDock(
+                        canGoPrev = uiState.currentIndex > 0,
+                        canUseJoker = !uiState.currentSessionItem!!.isAnswered,
+                        showMasteredButton = !uiState.isExamActive,
+                        isLastQuestion = uiState.currentIndex >= uiState.sessionItems.lastIndex,
+                        onPrev = onPrevQuestion,
+                        onJoker = onUseJoker5050,
+                        onMarkMastered = onMarkMastered,
+                        onNext = onNextQuestion,
+                    )
+                }
+                AdMobBannerSection()
             }
         },
     ) { innerPadding ->
@@ -279,6 +289,7 @@ fun MainQuizScreen(
                         onPickPdf = onOpenPdfPicker,
                         onPickTxt = onOpenTxtPicker,
                         onOpenPaste = onOpenPasteDialog,
+                        onOpenFunQuiz = onOpenFunQuiz,
                     )
                 } else {
                     TelemetryAndFilterRow(
@@ -302,7 +313,6 @@ fun MainQuizScreen(
                                     onToggleStar = onToggleStar,
                                     modifier = Modifier
                                         .weight(1f)
-                                        .navigationBarsPadding()
                                         .padding(bottom = 12.dp),
                                 )
                             } else {
@@ -448,7 +458,7 @@ private fun VipTopHeader(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Tune,
-                            contentDescription = "Alətlər və fayl yükləmə",
+                            contentDescription = "Tənzimləmələr",
                             tint = if (!uiState.isExamActive || uiState.isSessionFinished) vip.gold else vip.textSecondary.copy(alpha = 0.4f),
                         )
                     }
@@ -1109,9 +1119,7 @@ private fun QuizBottomDock(
         border = BorderStroke(0.5.dp, vip.border),
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding(),
+            modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center,
         ) {
             Row(
@@ -1228,9 +1236,7 @@ private fun SessionCompleteVipCard(
     val pct = if (total > 0) (correctCount * 100) / total else 0
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .navigationBarsPadding(),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         Surface(
@@ -1365,7 +1371,6 @@ private fun ExamCompleteVipCard(
         modifier = modifier
             .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .navigationBarsPadding()
             .padding(top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -1591,13 +1596,13 @@ private fun InitialImportHomeScreen(
     onPickPdf: () -> Unit,
     onPickTxt: () -> Unit,
     onOpenPaste: () -> Unit,
+    onOpenFunQuiz: () -> Unit,
 ) {
     val vip = LocalVipColors.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .navigationBarsPadding()
             .padding(top = 18.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -1772,6 +1777,59 @@ private fun InitialImportHomeScreen(
                 )
                 Spacer(Modifier.size(6.dp))
                 Text("Mətn Yapışdır", maxLines = 1, softWrap = false)
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .clickable(onClick = onOpenFunQuiz)
+                .testTag("home_fun_quiz_button"),
+            shape = RoundedCornerShape(20.dp),
+            color = vip.surfaceElevated,
+            border = BorderStroke(1.3.dp, vip.goldBorder),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.linearGradient(listOf(vip.gold, vip.emerald))),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.EmojiEvents,
+                        contentDescription = "Suallarla Əylən",
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Suallarla Əylən",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = vip.gold,
+                    )
+                    Text(
+                        text = "1000 maraqlı və əyləncəli sual • Coğrafiya, Elm, Məntiq, Kino və s.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = vip.textSecondary,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = "Suallarla Əylən bölməsini aç",
+                    tint = vip.gold,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
 
