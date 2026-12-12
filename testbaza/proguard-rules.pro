@@ -1,6 +1,9 @@
 -repackageclasses 'tb.p'
 -allowaccessmodification
 -keep public class com.aistudio.testbaza.MainActivity
+-keep class com.google.android.gms.ads.** { *; }
+-keep class com.google.ads.** { *; }
+-keepattributes *Annotation*
 -keep class com.tom_roush.pdfbox.** { *; }
 -keep class com.tom_roush.fontbox.** { *; }
 -dontwarn com.tom_roush.pdfbox.**

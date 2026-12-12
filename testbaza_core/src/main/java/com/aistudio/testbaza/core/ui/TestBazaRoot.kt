@@ -23,6 +23,7 @@ fun TestBazaRoot(
     adsDelegate: TestBazaAdsDelegate = NoOpTestBazaAdsDelegate,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val adsStatus by adsDelegate.adsStatus.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val isInspection = LocalInspectionMode.current
@@ -146,6 +147,8 @@ fun TestBazaRoot(
                     showStatisticsDialog = true
                 },
                 onClearStatisticsConfirmed = viewModel::clearBankStatistics,
+                adsStatus = adsStatus,
+                onRefreshAds = adsDelegate::refreshAds,
                 onDismiss = { showToolsSheet = false },
             )
         }

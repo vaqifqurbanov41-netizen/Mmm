@@ -10,7 +10,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val adsDelegate = AdMobTestBazaAdsDelegate(applicationContext).apply {
+        val adsDelegate = AdMobTestBazaAdsDelegate.getInstance(applicationContext).apply {
             initializeSdk()
         }
         setContent {

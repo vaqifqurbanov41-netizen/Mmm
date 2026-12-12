@@ -105,6 +105,8 @@ fun ToolsBottomSheet(
     onStartLocalExam: () -> Unit,
     onOpenStatistics: () -> Unit,
     onClearStatisticsConfirmed: (Long) -> Unit,
+    adsStatus: TestBazaAdsStatus = TestBazaAdsStatus(),
+    onRefreshAds: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val vip = LocalVipColors.current
@@ -423,9 +425,84 @@ fun ToolsBottomSheet(
                 }
             }
 
+            if (adsStatus.isSupported) {
+                HorizontalDivider(color = vip.border)
+                AdMobDiagnosticsSection(
+                    adsStatus = adsStatus,
+                    onRefreshAds = onRefreshAds,
+                )
+            }
+
             HorizontalDivider(color = vip.border)
             AuthorContactSection()
         }
+    }
+}
+
+@Composable
+private fun AdMobDiagnosticsSection(
+    adsStatus: TestBazaAdsStatus,
+    onRefreshAds: () -> Unit,
+) {
+    val vip = LocalVipColors.current
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = vip.surfaceElevated,
+        border = BorderStroke(1.dp, if (adsStatus.hasActiveError) vip.rose.copy(alpha = 0.55f) else vip.border),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_admob_diagnostics_section"),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "Reklam Vəziyyəti (AdMob)",
+                style = MaterialTheme.typography.titleMedium,
+                color = vip.gold,
+            )
+            AdStatusLine(label = "SDK", value = adsStatus.sdkStatusLabel)
+            AdStatusLine(label = "Banner", value = adsStatus.bannerStatusLabel)
+            AdStatusLine(label = "Mükafatlı", value = adsStatus.rewardedStatusLabel)
+            AdStatusLine(label = "Keçid", value = adsStatus.interstitialStatusLabel)
+            OutlinedButton(
+                onClick = onRefreshAds,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("settings_refresh_ads_button"),
+            ) {
+                Text("Reklamları Yenidən Yüklə")
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdStatusLine(
+    label: String,
+    value: String,
+) {
+    val vip = LocalVipColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top,
+    ) {
+        Text(
+            text = "$label:",
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = vip.textSecondary,
+            modifier = Modifier.padding(end = 8.dp),
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            color = vip.textPrimary,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -945,8 +1022,8 @@ fun PasteTextDialog(
 
                 Button(
                     onClick = {
-                        onImportText(title, rawText)
                         onDismiss()
+                        onImportText(title, rawText)
                     },
                     enabled = rawText.isNotBlank(),
                     modifier = Modifier
