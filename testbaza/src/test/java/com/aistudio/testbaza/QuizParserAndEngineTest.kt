@@ -719,5 +719,13 @@ class QuizParserAndEngineTest {
         assertEquals("Proqramda Redaktə Et", az.editInAppTitle)
         assertEquals("Edit in App", en.editInAppTitle)
         assertEquals("Редактировать в приложении", ru.editInAppTitle)
+
+        assertEquals("Xoş gəlmisiniz!", az.welcomeTitle)
+        assertEquals("Welcome!", en.welcomeTitle)
+        assertEquals("Добро пожаловать!", ru.welcomeTitle)
+
+        assertEquals("WhatsApp ilə əlaqə", az.whatsappContactButton)
+        assertEquals("Contact on WhatsApp", en.whatsappContactButton)
+        assertEquals("Написать в WhatsApp", ru.whatsappContactButton)
     }
 }

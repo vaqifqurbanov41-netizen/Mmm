@@ -24,7 +24,6 @@ fun TestBazaRoot(
     adsDelegate: TestBazaAdsDelegate = NoOpTestBazaAdsDelegate,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val adsStatus by adsDelegate.adsStatus.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val isInspection = LocalInspectionMode.current
@@ -98,6 +97,16 @@ fun TestBazaRoot(
     ) {
         val strings = LocalTestBazaStrings.current
 
+        if (!uiState.isLoading && !uiState.hasCompletedOnboarding) {
+            OnboardingWelcomeScreen(
+                selectedLanguage = uiState.language,
+                existingStorageUri = uiState.grantedStorageTreeUri,
+                onSelectLanguage = viewModel::setLanguage,
+                onCompleteOnboarding = viewModel::completeOnboarding,
+            )
+            return@TestBazaTheme
+        }
+
         MainQuizScreen(
             uiState = uiState,
             snackbarHostState = snackbarHostState,
@@ -157,8 +166,6 @@ fun TestBazaRoot(
                     showStatisticsDialog = true
                 },
                 onClearStatisticsConfirmed = viewModel::clearBankStatistics,
-                adsStatus = adsStatus,
-                onRefreshAds = adsDelegate::refreshAds,
                 onDismiss = { showToolsSheet = false },
             )
         }

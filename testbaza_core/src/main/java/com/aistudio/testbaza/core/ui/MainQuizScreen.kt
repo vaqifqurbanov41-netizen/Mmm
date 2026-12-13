@@ -1,6 +1,7 @@
 package com.aistudio.testbaza.core.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.TextSnippet
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
@@ -42,10 +45,13 @@ import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Share
@@ -184,6 +190,7 @@ fun MainQuizScreen(
         topBar = {
             VipTopHeader(
                 uiState = uiState,
+                onSelectLanguage = onSelectLanguage,
                 onOpenGrid = onOpenGridDialog,
                 onOpenTools = onOpenToolsSheet,
             )
@@ -286,8 +293,6 @@ fun MainQuizScreen(
                     }
                 } else if (uiState.rawQuestions.isEmpty()) {
                     InitialImportHomeScreen(
-                        selectedLanguage = uiState.language,
-                        onSelectLanguage = onSelectLanguage,
                         selectedRule = uiState.importRule,
                         onSelectRule = onSelectImportRule,
                         onPickWord = onOpenWordPicker,
@@ -367,6 +372,7 @@ fun MainQuizScreen(
 @Composable
 private fun VipTopHeader(
     uiState: TestBazaUiState,
+    onSelectLanguage: (TestBazaLanguage) -> Unit,
     onOpenGrid: () -> Unit,
     onOpenTools: () -> Unit,
 ) {
@@ -390,7 +396,7 @@ private fun VipTopHeader(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Box(
                     modifier = Modifier
@@ -440,18 +446,24 @@ private fun VipTopHeader(
                     )
                 }
 
-                IconButton(
-                    onClick = onOpenGrid,
-                    enabled = uiState.sessionItems.isNotEmpty() && !uiState.isSessionFinished,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("header_grid_button"),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.GridView,
-                        contentDescription = s.headerGridCd,
-                        tint = vip.textPrimary,
-                    )
+                TopBarFlagLanguageButton(
+                    selectedLanguage = uiState.language,
+                    onSelectLanguage = onSelectLanguage,
+                )
+
+                if (uiState.sessionItems.isNotEmpty() && !uiState.isSessionFinished) {
+                    IconButton(
+                        onClick = onOpenGrid,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("header_grid_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.GridView,
+                            contentDescription = s.headerGridCd,
+                            tint = vip.textPrimary,
+                        )
+                    }
                 }
 
                 Box {
@@ -1601,8 +1613,6 @@ private fun ExamCompleteVipCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InitialImportHomeScreen(
-    selectedLanguage: TestBazaLanguage,
-    onSelectLanguage: (TestBazaLanguage) -> Unit,
     selectedRule: AnswerRule,
     onSelectRule: (AnswerRule) -> Unit,
     onPickWord: () -> Unit,
@@ -1613,289 +1623,406 @@ private fun InitialImportHomeScreen(
 ) {
     val vip = LocalVipColors.current
     val s = LocalTestBazaStrings.current
+    var showRuleOptions by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(top = 18.dp, bottom = 24.dp),
+            .padding(top = 14.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            TestBazaLanguage.entries.forEach { lang ->
-                FilterChip(
-                    selected = selectedLanguage == lang,
-                    onClick = { onSelectLanguage(lang) },
-                    label = { Text(lang.nativeName) },
-                    modifier = Modifier.testTag("home_language_chip_${lang.code}"),
-                )
-            }
-        }
-
+        // 1. Flagship App Hero Banner
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(26.dp),
             color = vip.surface,
             border = BorderStroke(1.dp, vip.goldBorder),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(
-                modifier = Modifier.padding(20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(
+                                vip.emeraldSoft.copy(alpha = 0.55f),
+                                vip.surface,
+                                vip.goldSoft.copy(alpha = 0.45f),
+                            )
+                        )
+                    ),
             ) {
                 Box(
                     modifier = Modifier
-                        .size(58.dp)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Brush.linearGradient(listOf(vip.goldSoft, vip.emeraldSoft))),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.UploadFile,
-                        contentDescription = s.homeHeroTitle,
-                        tint = vip.gold,
-                        modifier = Modifier.size(30.dp),
-                    )
-                }
-                Text(
-                    text = s.homeHeroTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = vip.textPrimary,
-                    textAlign = TextAlign.Center,
+                        .align(Alignment.TopEnd)
+                        .offset(x = 24.dp, y = (-24).dp)
+                        .size(110.dp)
+                        .clip(CircleShape)
+                        .background(vip.goldSoft.copy(alpha = 0.45f)),
                 )
-                Text(
-                    text = s.homeHeroSubtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = vip.textSecondary,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 126.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable(onClick = onPickWord)
-                    .testTag("home_import_word_button"),
-                shape = RoundedCornerShape(20.dp),
-                color = vip.emeraldSoft,
-                border = BorderStroke(1.2.dp, vip.emeraldBorder),
-            ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.Start,
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(vip.emerald),
-                        contentAlignment = Alignment.Center,
+                    Surface(
+                        shape = CircleShape,
+                        color = vip.surfaceElevated,
+                        border = BorderStroke(1.dp, vip.goldBorder),
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Description,
-                            contentDescription = s.wordCardTitle,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(22.dp),
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                                tint = vip.gold,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = s.homeTagline,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = vip.gold,
+                                fontWeight = FontWeight.Bold,
+                            )
+                        }
                     }
+
                     Text(
-                        text = s.wordCardTitle,
-                        style = MaterialTheme.typography.titleMedium,
+                        text = s.homeHeroTitle,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = vip.textPrimary,
                     )
-                    Text(
-                        text = s.wordCardSubtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = vip.textSecondary,
-                    )
-                }
-            }
 
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 126.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .clickable(onClick = onPickPdf)
-                    .testTag("home_import_pdf_button"),
-                shape = RoundedCornerShape(20.dp),
-                color = vip.goldSoft,
-                border = BorderStroke(1.2.dp, vip.goldBorder),
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.Start,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(vip.gold),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
-                            contentDescription = s.pdfCardTitle,
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(22.dp),
-                        )
-                    }
                     Text(
-                        text = s.pdfCardTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = vip.textPrimary,
-                    )
-                    Text(
-                        text = s.pdfCardSubtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        text = s.homeHeroSubtitle,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = vip.textSecondary,
+                    )
+
+                    Text(
+                        text = s.homeBadgesLine,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = vip.emerald,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            OutlinedButton(
-                onClick = onPickTxt,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 50.dp)
-                    .testTag("home_import_txt_button"),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, vip.borderStrong),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.TextSnippet,
-                    contentDescription = s.txtFileButton,
-                    tint = vip.textPrimary,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.size(6.dp))
-                Text(s.txtFileButton, maxLines = 1, softWrap = false)
-            }
-
-            OutlinedButton(
-                onClick = onOpenPaste,
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 50.dp)
-                    .testTag("home_paste_text_button"),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, vip.borderStrong),
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ContentPaste,
-                    contentDescription = s.pasteTextButton,
-                    tint = vip.gold,
-                    modifier = Modifier.size(18.dp),
-                )
-                Spacer(Modifier.size(6.dp))
-                Text(s.pasteTextButton, maxLines = 1, softWrap = false)
-            }
-        }
-
+        // 2. Featured Challenge Spotlight ("Suallarla Əylən")
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(24.dp))
                 .clickable(onClick = onOpenFunQuiz)
                 .testTag("home_fun_quiz_button"),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(24.dp),
             color = vip.surfaceElevated,
             border = BorderStroke(1.3.dp, vip.goldBorder),
         ) {
-            Row(
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                vip.goldSoft.copy(alpha = 0.55f),
+                                vip.surfaceElevated,
+                                vip.emeraldSoft.copy(alpha = 0.45f),
+                            )
+                        )
+                    ),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Brush.linearGradient(listOf(vip.gold, vip.emerald))),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.EmojiEvents,
+                            contentDescription = s.funQuizTitle,
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(28.dp),
+                        )
+                    }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(
+                            text = s.homePopularFunTag,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = vip.gold,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = s.funQuizTitle,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = vip.textPrimary,
+                        )
+                        Text(
+                            text = s.funQuizSubtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = vip.textSecondary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = vip.emerald,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.PlayArrow,
+                                contentDescription = s.funQuizTitle,
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Text(
+                                text = s.homeStartNowPill,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimary,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Modern 2x2 Quick Import Tiles
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = s.homeImportSectionTitle,
+                style = MaterialTheme.typography.titleMedium,
+                color = vip.textPrimary,
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(46.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Brush.linearGradient(listOf(vip.gold, vip.emerald))),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = s.funQuizTitle,
-                        tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = s.funQuizTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = vip.gold,
-                    )
-                    Text(
-                        text = s.funQuizSubtitle,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = vip.textSecondary,
-                    )
-                }
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = s.funQuizTitle,
-                    tint = vip.gold,
-                    modifier = Modifier.size(20.dp),
+                HomeActionTile(
+                    icon = Icons.Default.Description,
+                    title = s.wordCardTitle,
+                    subtitle = s.wordCardSubtitle,
+                    accentColor = vip.emerald,
+                    tintBackground = vip.emeraldSoft,
+                    borderColor = vip.emeraldBorder,
+                    testTag = "home_import_word_button",
+                    onClick = onPickWord,
+                    modifier = Modifier.weight(1f),
+                )
+
+                HomeActionTile(
+                    icon = Icons.Default.PictureAsPdf,
+                    title = s.pdfCardTitle,
+                    subtitle = s.pdfCardSubtitle,
+                    accentColor = vip.gold,
+                    tintBackground = vip.goldSoft,
+                    borderColor = vip.goldBorder,
+                    testTag = "home_import_pdf_button",
+                    onClick = onPickPdf,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                HomeActionTile(
+                    icon = Icons.AutoMirrored.Filled.TextSnippet,
+                    title = s.txtFileButton,
+                    subtitle = ".txt",
+                    accentColor = vip.cyan,
+                    tintBackground = vip.cyanSoft,
+                    borderColor = vip.borderStrong,
+                    testTag = "home_import_txt_button",
+                    onClick = onPickTxt,
+                    modifier = Modifier.weight(1f),
+                )
+
+                HomeActionTile(
+                    icon = Icons.Default.ContentPaste,
+                    title = s.pasteTextButton,
+                    subtitle = "1. A) B) C)",
+                    accentColor = vip.gold,
+                    tintBackground = vip.surfaceElevated,
+                    borderColor = vip.borderStrong,
+                    testTag = "home_paste_text_button",
+                    onClick = onOpenPaste,
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
 
+        // 4. Clean Collapsible Recognition Rule Accordion
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = vip.surface,
             border = BorderStroke(1.dp, vip.border),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = s.recognitionRuleTitle,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = vip.gold,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { showRuleOptions = !showRuleOptions }
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .testTag("home_rule_accordion_toggle"),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AnswerRule.entries.forEach { rule ->
-                        FilterChip(
-                            selected = selectedRule == rule,
-                            onClick = { onSelectRule(rule) },
-                            label = { Text(s.ruleLabel(rule)) },
-                            modifier = Modifier.testTag("home_rule_chip_${rule.name.lowercase()}"),
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.UploadFile,
+                            contentDescription = s.homeAdvancedRuleToggle,
+                            tint = vip.gold,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            text = "${s.homeAdvancedRuleToggle}: ${s.ruleLabel(selectedRule)}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = vip.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Icon(
+                        imageVector = if (showRuleOptions) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                        contentDescription = s.homeAdvancedRuleToggle,
+                        tint = vip.textSecondary,
+                    )
+                }
+
+                AnimatedVisibility(visible = showRuleOptions) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        HorizontalDivider(color = vip.border)
+                        Text(
+                            text = s.recognitionRuleTitle,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = vip.gold,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            AnswerRule.entries.forEach { rule ->
+                                FilterChip(
+                                    selected = selectedRule == rule,
+                                    onClick = { onSelectRule(rule) },
+                                    label = { Text(s.ruleLabel(rule)) },
+                                    modifier = Modifier.testTag("home_rule_chip_${rule.name.lowercase()}"),
+                                )
+                            }
+                        }
+                        Text(
+                            text = s.formatSampleText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = vip.textSecondary,
                         )
                     }
                 }
-                Text(
-                    text = s.formatSampleText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = vip.textSecondary,
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeActionTile(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    accentColor: androidx.compose.ui.graphics.Color,
+    tintBackground: androidx.compose.ui.graphics.Color,
+    borderColor: androidx.compose.ui.graphics.Color,
+    testTag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val vip = LocalVipColors.current
+    Surface(
+        modifier = modifier
+            .heightIn(min = 114.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .testTag(testTag),
+        shape = RoundedCornerShape(20.dp),
+        color = vip.surface,
+        border = BorderStroke(1.1.dp, borderColor),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.Start,
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(tintBackground),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = accentColor,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = null,
+                    tint = vip.textSecondary.copy(alpha = 0.65f),
+                    modifier = Modifier.size(16.dp),
                 )
             }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = vip.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = vip.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

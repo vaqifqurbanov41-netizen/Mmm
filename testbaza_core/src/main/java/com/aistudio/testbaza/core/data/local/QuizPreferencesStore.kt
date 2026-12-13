@@ -20,6 +20,8 @@ class QuizPreferencesStore(private val context: Context) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
+        val GRANTED_STORAGE_TREE_URI = stringPreferencesKey("granted_storage_tree_uri")
         val ACTIVE_BANK_ID = longPreferencesKey("active_bank_id")
         val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
         val EXAM_QUESTION_COUNT = intPreferencesKey("exam_question_count")
@@ -34,6 +36,14 @@ class QuizPreferencesStore(private val context: Context) {
     val languageFlow: Flow<TestBazaLanguage> = context.testBazaDataStore.data.map { prefs ->
         val raw = prefs[Keys.APP_LANGUAGE]
         TestBazaLanguage.entries.firstOrNull { it.name == raw } ?: TestBazaLanguage.AZ
+    }
+
+    val onboardingCompletedFlow: Flow<Boolean> = context.testBazaDataStore.data.map { prefs ->
+        prefs[Keys.ONBOARDING_COMPLETED] ?: false
+    }
+
+    val grantedStorageTreeUriFlow: Flow<String?> = context.testBazaDataStore.data.map { prefs ->
+        prefs[Keys.GRANTED_STORAGE_TREE_URI]
     }
 
     val activeBankIdFlow: Flow<Long?> = context.testBazaDataStore.data.map { prefs ->
@@ -59,6 +69,17 @@ class QuizPreferencesStore(private val context: Context) {
 
     suspend fun setLanguage(language: TestBazaLanguage) {
         context.testBazaDataStore.edit { it[Keys.APP_LANGUAGE] = language.name }
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        context.testBazaDataStore.edit { it[Keys.ONBOARDING_COMPLETED] = completed }
+    }
+
+    suspend fun setGrantedStorageTreeUri(uri: String?) {
+        context.testBazaDataStore.edit { prefs ->
+            if (uri.isNullOrBlank()) prefs.remove(Keys.GRANTED_STORAGE_TREE_URI)
+            else prefs[Keys.GRANTED_STORAGE_TREE_URI] = uri
+        }
     }
 
     suspend fun setActiveBankId(bankId: Long) {

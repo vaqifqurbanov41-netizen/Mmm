@@ -2,6 +2,10 @@ package com.aistudio.testbaza
 
 import android.app.Activity
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -103,6 +107,7 @@ class AdMobTestBazaAdsDelegate(
     override val adsStatus: StateFlow<TestBazaAdsStatus> = _adsStatus.asStateFlow()
 
     private var initInProgress = false
+    private var networkCallbackRegistered = false
     private var interstitialAd: InterstitialAd? = null
     private var rewardedAd: RewardedAd? = null
     private var isLoadingInterstitial = false
@@ -119,8 +124,32 @@ class AdMobTestBazaAdsDelegate(
         }
     }
 
+    private fun ensureNetworkAutoReload() {
+        if (networkCallbackRegistered) return
+        val cm = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+        val registered = runCatching {
+            cm.registerNetworkCallback(
+                request,
+                object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) {
+                        runOnMain {
+                            refreshAds()
+                        }
+                    }
+                },
+            )
+        }.isSuccess
+        if (registered) {
+            networkCallbackRegistered = true
+        }
+    }
+
     fun initializeSdk() {
         runOnMain {
+            ensureNetworkAutoReload()
             if (sdkInitialized.value) {
                 preloadAll()
                 return@runOnMain

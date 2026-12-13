@@ -27,6 +27,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Assessment
@@ -44,7 +45,6 @@ import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.RestartAlt
@@ -113,8 +113,6 @@ fun ToolsBottomSheet(
     onStartLocalExam: () -> Unit,
     onOpenStatistics: () -> Unit,
     onClearStatisticsConfirmed: (Long) -> Unit,
-    adsStatus: TestBazaAdsStatus = TestBazaAdsStatus(),
-    onRefreshAds: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val vip = LocalVipColors.current
@@ -464,14 +462,6 @@ fun ToolsBottomSheet(
                 }
             }
 
-            if (adsStatus.isSupported) {
-                HorizontalDivider(color = vip.border)
-                AdMobDiagnosticsSection(
-                    adsStatus = adsStatus,
-                    onRefreshAds = onRefreshAds,
-                )
-            }
-
             HorizontalDivider(color = vip.border)
             AuthorContactSection()
         }
@@ -534,74 +524,6 @@ private fun LanguageSelectorSection(
 }
 
 @Composable
-private fun AdMobDiagnosticsSection(
-    adsStatus: TestBazaAdsStatus,
-    onRefreshAds: () -> Unit,
-) {
-    val vip = LocalVipColors.current
-    val s = LocalTestBazaStrings.current
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = vip.surfaceElevated,
-        border = BorderStroke(1.dp, if (adsStatus.hasActiveError) vip.rose.copy(alpha = 0.55f) else vip.border),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("settings_admob_diagnostics_section"),
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = s.admobStatusTitle,
-                style = MaterialTheme.typography.titleMedium,
-                color = vip.gold,
-            )
-            AdStatusLine(label = "SDK", value = adsStatus.sdkStatusLabel)
-            AdStatusLine(label = "Banner", value = adsStatus.bannerStatusLabel)
-            AdStatusLine(label = "Rewarded", value = adsStatus.rewardedStatusLabel)
-            AdStatusLine(label = "Interstitial", value = adsStatus.interstitialStatusLabel)
-            OutlinedButton(
-                onClick = onRefreshAds,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .testTag("settings_refresh_ads_button"),
-            ) {
-                Text(s.admobRefreshButton)
-            }
-        }
-    }
-}
-
-@Composable
-private fun AdStatusLine(
-    label: String,
-    value: String,
-) {
-    val vip = LocalVipColors.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text(
-            text = "$label:",
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = vip.textSecondary,
-            modifier = Modifier.padding(end = 8.dp),
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodySmall,
-            color = vip.textPrimary,
-            modifier = Modifier.weight(1f),
-        )
-    }
-}
-
-@Composable
 private fun AuthorContactSection() {
     val vip = LocalVipColors.current
     val s = LocalTestBazaStrings.current
@@ -653,10 +575,19 @@ private fun AuthorContactSection() {
 
             Surface(
                 onClick = {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_DIAL, Uri.parse("tel:+994508770922"))
-                        )
+                    val waIntent = Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://wa.me/994508770922"),
+                    )
+                    val launched = runCatching {
+                        context.startActivity(waIntent)
+                    }.isSuccess
+                    if (!launched) {
+                        android.widget.Toast.makeText(
+                            context,
+                            s.whatsappUnavailable,
+                            android.widget.Toast.LENGTH_SHORT,
+                        ).show()
                     }
                 },
                 shape = RoundedCornerShape(12.dp),
@@ -665,7 +596,7 @@ private fun AuthorContactSection() {
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .testTag("settings_author_phone_button"),
+                    .testTag("settings_author_whatsapp_button"),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -673,13 +604,13 @@ private fun AuthorContactSection() {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Phone,
-                        contentDescription = s.authorContactLabel,
+                        imageVector = Icons.AutoMirrored.Filled.Chat,
+                        contentDescription = s.whatsappContactButton,
                         tint = vip.emerald,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        text = "+994 50 877 09 22",
+                        text = s.whatsappContactButton,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold,
                         color = vip.emerald,

@@ -45,6 +45,8 @@ import kotlinx.coroutines.withContext
 data class TestBazaUiState(
     val isLoading: Boolean = true,
     val isImporting: Boolean = false,
+    val hasCompletedOnboarding: Boolean = true,
+    val grantedStorageTreeUri: String? = null,
     val themeMode: TestBazaThemeMode = TestBazaThemeMode.DARK,
     val language: TestBazaLanguage = TestBazaLanguage.AZ,
     val banks: List<QuizBank> = emptyList(),
@@ -258,6 +260,8 @@ class TestBazaViewModel(
                 questionsFlow,
                 prefs.themeModeFlow,
                 prefs.languageFlow,
+                prefs.onboardingCompletedFlow,
+                prefs.grantedStorageTreeUriFlow,
                 prefs.shuffleEnabledFlow,
                 prefs.examConfigFlow,
                 _sessionState,
@@ -273,14 +277,16 @@ class TestBazaViewModel(
                 val rawQuestions = values[3] as List<QuizQuestion>
                 val theme = values[4] as TestBazaThemeMode
                 val language = values[5] as TestBazaLanguage
-                val shuffleEnabled = values[6] as Boolean
-                val examConfig = values[7] as ExamConfig
-                val session = values[8] as SessionState
-                val statsBankId = values[9] as Long?
+                val onboardingDone = values[6] as Boolean
+                val grantedTreeUri = values[7] as String?
+                val shuffleEnabled = values[8] as Boolean
+                val examConfig = values[9] as ExamConfig
+                val session = values[10] as SessionState
+                val statsBankId = values[11] as Long?
                 @Suppress("UNCHECKED_CAST")
-                val statsQuestions = values[10] as List<QuizQuestion>
+                val statsQuestions = values[12] as List<QuizQuestion>
                 @Suppress("UNCHECKED_CAST")
-                val statsHistory = values[11] as List<ExamAttemptHistoryItem>
+                val statsHistory = values[13] as List<ExamAttemptHistoryItem>
 
                 val resolvedBank = if (activeId != null) banks.firstOrNull { it.id == activeId } else null
                 val validQuestions = if (activeId == null) emptyList() else rawQuestions.filter { it.bankId == activeId }
@@ -306,6 +312,8 @@ class TestBazaViewModel(
                 TestBazaUiState(
                     isLoading = !ready,
                     isImporting = session.isImporting,
+                    hasCompletedOnboarding = onboardingDone,
+                    grantedStorageTreeUri = grantedTreeUri,
                     themeMode = theme,
                     language = language,
                     banks = banks,
@@ -1300,6 +1308,21 @@ class TestBazaViewModel(
 
     fun setLanguage(language: TestBazaLanguage) {
         viewModelScope.launch { prefs.setLanguage(language) }
+    }
+
+    fun completeOnboarding(grantedStorageUri: Uri?) {
+        viewModelScope.launch {
+            if (grantedStorageUri != null) {
+                runCatching {
+                    getApplication<Application>().contentResolver.takePersistableUriPermission(
+                        grantedStorageUri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                    )
+                }
+                prefs.setGrantedStorageTreeUri(grantedStorageUri.toString())
+            }
+            prefs.setOnboardingCompleted(true)
+        }
     }
 
     private fun localizedMsg(az: String, en: String, ru: String): String = when (_uiState.value.language) {
