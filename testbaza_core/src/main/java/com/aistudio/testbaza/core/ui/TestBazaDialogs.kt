@@ -2,6 +2,7 @@ package com.aistudio.testbaza.core.ui
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,7 +38,10 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
@@ -69,6 +73,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -83,13 +88,16 @@ import com.aistudio.testbaza.core.domain.QuestionMasteryStatus
 import com.aistudio.testbaza.core.domain.QuizBank
 import com.aistudio.testbaza.core.domain.QuizEngine
 import com.aistudio.testbaza.core.domain.SessionQuestionItem
+import com.aistudio.testbaza.core.domain.TestBazaLanguage
 import com.aistudio.testbaza.core.domain.TestBazaThemeMode
+import com.aistudio.testbaza.core.ui.theme.LocalTestBazaStrings
 import com.aistudio.testbaza.core.ui.theme.LocalVipColors
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ToolsBottomSheet(
     uiState: TestBazaUiState,
+    onSelectLanguage: (TestBazaLanguage) -> Unit,
     onSelectRule: (AnswerRule) -> Unit,
     onPickFile: () -> Unit,
     onOpenPasteDialog: () -> Unit,
@@ -110,17 +118,17 @@ fun ToolsBottomSheet(
     onDismiss: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showResetConfirm by remember { mutableStateOf(false) }
     var showClearStatsConfirm by remember { mutableStateOf(false) }
+    var examExpanded by remember { mutableStateOf(false) }
 
     if (showResetConfirm) {
         AlertDialog(
             onDismissRequest = { showResetConfirm = false },
-            title = { Text("İrəliləyişi sıfırla?") },
-            text = {
-                Text("Bütün nəticə və səhv siyahısı sıfırlanacaq. Yüklənmiş suallar və seçilmiş doğru cavablar qalacaq.")
-            },
+            title = { Text(s.resetConfirmTitle) },
+            text = { Text(s.resetConfirmBody) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -131,12 +139,12 @@ fun ToolsBottomSheet(
                     colors = ButtonDefaults.buttonColors(containerColor = vip.rose),
                     modifier = Modifier.testTag("confirm_reset_button"),
                 ) {
-                    Text("Sıfırla")
+                    Text(s.resetAction)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showResetConfirm = false }) {
-                    Text("Ləğv et")
+                    Text(s.cancelAction)
                 }
             },
         )
@@ -146,9 +154,9 @@ fun ToolsBottomSheet(
     if (showClearStatsConfirm && activeBank != null) {
         AlertDialog(
             onDismissRequest = { showClearStatsConfirm = false },
-            title = { Text("Statistika təmizlənsin?") },
+            title = { Text(s.clearStatsTitle) },
             text = {
-                Text("\"${activeBank.title}\" faylı üzrə hər suala sərf olunan vaxt, səhv sayı və imtahan tarixçəsi təmizlənəcək. Suallar və cavab açarı qalacaq.")
+                Text("\"${activeBank.title}\" — ${s.statsEmptyHint}")
             },
             confirmButton = {
                 Button(
@@ -159,12 +167,12 @@ fun ToolsBottomSheet(
                     colors = ButtonDefaults.buttonColors(containerColor = vip.rose),
                     modifier = Modifier.testTag("tools_confirm_clear_stats_button"),
                 ) {
-                    Text("Təmizlə")
+                    Text(s.clearStatsAction)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearStatsConfirm = false }) {
-                    Text("Ləğv et")
+                    Text(s.cancelAction)
                 }
             },
         )
@@ -189,14 +197,14 @@ fun ToolsBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Tənzimləmələr",
+                        text = s.settingsTitle,
                         style = MaterialTheme.typography.titleLarge,
                         color = vip.gold,
                     )
                     Text(
-                        text = "İmtahan, statistika, fayl yükləmə və oflayn ixrac",
+                        text = s.settingsSubtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = vip.textSecondary,
                     )
@@ -213,14 +221,109 @@ fun ToolsBottomSheet(
                         } else {
                             Icons.Default.DarkMode
                         },
-                        contentDescription = "Görünüşü dəyiş",
+                        contentDescription = s.settingsTitle,
                         tint = vip.gold,
                     )
                 }
             }
 
+            // 1. Word / PDF / TXT Əlavə Et (at the very top)
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = vip.surfaceElevated,
+                border = BorderStroke(1.dp, vip.emeraldBorder),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        text = s.addFileSectionTitle,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = vip.emerald,
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Button(
+                            onClick = {
+                                onDismiss()
+                                onPickFile()
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 50.dp)
+                                .testTag("tools_pick_file_button"),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = vip.emerald,
+                                contentColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.FolderOpen,
+                                contentDescription = s.addWordPdfButton,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.size(6.dp))
+                            Text("Word / PDF")
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                onDismiss()
+                                onOpenPasteDialog()
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 50.dp)
+                                .testTag("tools_paste_text_button"),
+                            shape = RoundedCornerShape(14.dp),
+                            border = BorderStroke(1.dp, vip.borderStrong),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.ContentPaste,
+                                contentDescription = s.pasteTextButton,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.size(6.dp))
+                            Text(
+                                text = s.pasteTextButton,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = s.initialAnswerRuleLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = vip.textSecondary,
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        AnswerRule.entries.forEach { rule ->
+                            FilterChip(
+                                selected = uiState.importRule == rule,
+                                onClick = { onSelectRule(rule) },
+                                label = { Text(s.ruleLabel(rule)) },
+                                modifier = Modifier.testTag("rule_chip_${rule.name.lowercase()}"),
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 2. İmtahan Yarat directly underneath Word / PDF (collapsed by default, expands on tap)
             ExamSettingsSection(
                 uiState = uiState,
+                expanded = examExpanded,
+                onToggleExpanded = { examExpanded = !examExpanded },
                 onSetQuestionCount = onSetExamQuestionCount,
                 onSetDurationMinutes = onSetExamDurationMinutes,
                 onStartLocalExam = {
@@ -229,6 +332,13 @@ fun ToolsBottomSheet(
                 },
             )
 
+            // 3. Language selector (Azərbaycan / English / Русский)
+            LanguageSelectorSection(
+                selectedLanguage = uiState.language,
+                onSelectLanguage = onSelectLanguage,
+            )
+
+            // 4. Statistics
             StatisticsSettingsSection(
                 stats = uiState.activeBankStatistics,
                 hasBanks = uiState.banks.isNotEmpty(),
@@ -241,81 +351,10 @@ fun ToolsBottomSheet(
 
             HorizontalDivider(color = vip.border)
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Yeni fayl yüklənəndə ilkin doğru cavab qaydası:",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = vip.textSecondary,
-                )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    AnswerRule.entries.forEach { rule ->
-                        FilterChip(
-                            selected = uiState.importRule == rule,
-                            onClick = { onSelectRule(rule) },
-                            label = { Text(rule.label) },
-                            modifier = Modifier.testTag("rule_chip_${rule.name.lowercase()}"),
-                        )
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Button(
-                    onClick = {
-                        onDismiss()
-                        onPickFile()
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 50.dp)
-                        .testTag("tools_pick_file_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = vip.emerald,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.FolderOpen,
-                        contentDescription = "Word və ya PDF yüklə",
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.size(6.dp))
-                    Text("Word / PDF")
-                }
-
-                OutlinedButton(
-                    onClick = {
-                        onDismiss()
-                        onOpenPasteDialog()
-                    },
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 50.dp)
-                        .testTag("tools_paste_text_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, vip.borderStrong),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.ContentPaste,
-                        contentDescription = "Mətn yapışdır",
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.size(6.dp))
-                    Text("Mətn Yapışdır")
-                }
-            }
-
             ToolRowAction(
                 icon = Icons.Default.EmojiEvents,
-                title = "Suallarla Əylən (1000 Sual)",
-                subtitle = "Maraqlı, məntiqli və əyləncəli 1000 hazır sualı oyna",
+                title = "${s.funQuizTitle} (1000)",
+                subtitle = s.funQuizSubtitle,
                 accentColor = vip.gold,
                 testTag = "tools_fun_quiz_button",
                 onClick = {
@@ -326,8 +365,8 @@ fun ToolsBottomSheet(
 
             ToolRowAction(
                 icon = Icons.AutoMirrored.Filled.ListAlt,
-                title = "Cavab Seçimi və Redaktə (${uiState.keyedCount}/${uiState.totalCount})",
-                subtitle = "Sualları, variantları və doğru cavabları redaktə et",
+                title = "${s.keyEditorTitlePrefix} (${uiState.keyedCount}/${uiState.totalCount})",
+                subtitle = s.keyEditorSubtitle,
                 accentColor = vip.gold,
                 testTag = "tools_key_editor_button",
                 onClick = {
@@ -338,8 +377,8 @@ fun ToolsBottomSheet(
 
             ToolRowAction(
                 icon = Icons.Default.Download,
-                title = "HTML Saxla",
-                subtitle = "Bu bazanı oflayn işləyən tək HTML faylı kimi ixrac et",
+                title = s.exportHtmlTitle,
+                subtitle = s.exportHtmlSubtitle,
                 accentColor = vip.emerald,
                 testTag = "tools_export_html_button",
                 onClick = {
@@ -350,8 +389,8 @@ fun ToolsBottomSheet(
 
             ToolRowAction(
                 icon = Icons.Default.RestartAlt,
-                title = "İrəliləyişi Sıfırla",
-                subtitle = "Suallar və cavab açarı qalır, nəticə tarixçəsi təmizlənir",
+                title = s.resetProgressTitle,
+                subtitle = s.resetProgressSubtitle,
                 accentColor = vip.rose,
                 testTag = "tools_reset_progress_button",
                 onClick = { showResetConfirm = true },
@@ -360,7 +399,7 @@ fun ToolsBottomSheet(
             if (uiState.banks.isNotEmpty()) {
                 HorizontalDivider(color = vip.border)
                 Text(
-                    text = "Saxlanılan Test Bazaları (${uiState.banks.size})",
+                    text = "${s.savedBanksTitlePrefix} (${uiState.banks.size})",
                     style = MaterialTheme.typography.labelLarge,
                     color = vip.textPrimary,
                 )
@@ -396,7 +435,7 @@ fun ToolsBottomSheet(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        text = "${bank.questionCount} sual",
+                                        text = "${bank.questionCount} ${s.questionsCountUnit}",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = if (isActive) vip.emerald else vip.textSecondary,
                                     )
@@ -404,7 +443,7 @@ fun ToolsBottomSheet(
                                 if (isActive) {
                                     Icon(
                                         imageVector = Icons.Default.CheckCircle,
-                                        contentDescription = "Aktiv baza",
+                                        contentDescription = s.selectedBadge,
                                         tint = vip.emerald,
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -415,7 +454,7 @@ fun ToolsBottomSheet(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.DeleteOutline,
-                                        contentDescription = "Bazanı sil",
+                                        contentDescription = s.deleteAction,
                                         tint = vip.rose,
                                     )
                                 }
@@ -439,12 +478,68 @@ fun ToolsBottomSheet(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LanguageSelectorSection(
+    selectedLanguage: TestBazaLanguage,
+    onSelectLanguage: (TestBazaLanguage) -> Unit,
+) {
+    val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
+
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = vip.surfaceElevated,
+        border = BorderStroke(1.dp, vip.border),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("settings_language_section"),
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Language,
+                    contentDescription = s.languageSectionTitle,
+                    tint = vip.gold,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = s.languageSectionTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = vip.gold,
+                )
+            }
+
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                TestBazaLanguage.entries.forEach { lang ->
+                    FilterChip(
+                        selected = selectedLanguage == lang,
+                        onClick = { onSelectLanguage(lang) },
+                        label = { Text(lang.nativeName) },
+                        modifier = Modifier.testTag("language_chip_${lang.code}"),
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AdMobDiagnosticsSection(
     adsStatus: TestBazaAdsStatus,
     onRefreshAds: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = vip.surfaceElevated,
@@ -458,14 +553,14 @@ private fun AdMobDiagnosticsSection(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(
-                text = "Reklam Vəziyyəti (AdMob)",
+                text = s.admobStatusTitle,
                 style = MaterialTheme.typography.titleMedium,
                 color = vip.gold,
             )
             AdStatusLine(label = "SDK", value = adsStatus.sdkStatusLabel)
             AdStatusLine(label = "Banner", value = adsStatus.bannerStatusLabel)
-            AdStatusLine(label = "Mükafatlı", value = adsStatus.rewardedStatusLabel)
-            AdStatusLine(label = "Keçid", value = adsStatus.interstitialStatusLabel)
+            AdStatusLine(label = "Rewarded", value = adsStatus.rewardedStatusLabel)
+            AdStatusLine(label = "Interstitial", value = adsStatus.interstitialStatusLabel)
             OutlinedButton(
                 onClick = onRefreshAds,
                 modifier = Modifier
@@ -473,7 +568,7 @@ private fun AdMobDiagnosticsSection(
                     .heightIn(min = 48.dp)
                     .testTag("settings_refresh_ads_button"),
             ) {
-                Text("Reklamları Yenidən Yüklə")
+                Text(s.admobRefreshButton)
             }
         }
     }
@@ -509,6 +604,7 @@ private fun AdStatusLine(
 @Composable
 private fun AuthorContactSection() {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val context = LocalContext.current
 
     Surface(
@@ -529,12 +625,12 @@ private fun AuthorContactSection() {
             ) {
                 Icon(
                     imageVector = Icons.Default.Person,
-                    contentDescription = "Müəllif məlumatları",
+                    contentDescription = s.authorTitle,
                     tint = vip.gold,
                     modifier = Modifier.size(20.dp),
                 )
                 Text(
-                    text = "Müəllif",
+                    text = s.authorTitle,
                     style = MaterialTheme.typography.titleMedium,
                     color = vip.gold,
                 )
@@ -549,7 +645,7 @@ private fun AuthorContactSection() {
                     modifier = Modifier.testTag("settings_author_name"),
                 )
                 Text(
-                    text = "Əlaqə vasitəsi",
+                    text = s.authorContactLabel,
                     style = MaterialTheme.typography.labelMedium,
                     color = vip.textSecondary,
                 )
@@ -578,7 +674,7 @@ private fun AuthorContactSection() {
                 ) {
                     Icon(
                         imageVector = Icons.Default.Phone,
-                        contentDescription = "Müəlliflə əlaqə",
+                        contentDescription = s.authorContactLabel,
                         tint = vip.emerald,
                         modifier = Modifier.size(18.dp),
                     )
@@ -598,11 +694,14 @@ private fun AuthorContactSection() {
 @Composable
 private fun ExamSettingsSection(
     uiState: TestBazaUiState,
+    expanded: Boolean,
+    onToggleExpanded: () -> Unit,
     onSetQuestionCount: (Int) -> Unit,
     onSetDurationMinutes: (Int) -> Unit,
     onStartLocalExam: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val bankMax = uiState.totalCount.takeIf { it > 0 }?.let { minOf(it, ExamConfig.MAX_QUESTIONS) }
         ?: ExamConfig.MAX_QUESTIONS
     val effectiveQuestions = uiState.examConfig.questionCount.coerceIn(1, bankMax)
@@ -614,145 +713,183 @@ private fun ExamSettingsSection(
         border = BorderStroke(1.dp, vip.goldBorder),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Timer,
-                    contentDescription = "İmtahan Bölməsi",
-                    tint = vip.gold,
-                    modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = "İmtahan Bölməsi",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = vip.gold,
-                )
-            }
-
-            // Question count setting
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "Düşəcək sual sayı:",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = vip.textPrimary,
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        IconButton(
-                            onClick = { onSetQuestionCount((effectiveQuestions - 5).coerceAtLeast(1)) },
-                            modifier = Modifier.size(48.dp).testTag("exam_questions_minus_button"),
-                        ) {
-                            Icon(Icons.Default.Remove, contentDescription = "Azalt", tint = vip.textSecondary)
-                        }
-                        Text(
-                            text = "$effectiveQuestions sual",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = vip.gold,
-                        )
-                        IconButton(
-                            onClick = { onSetQuestionCount((effectiveQuestions + 5).coerceAtMost(ExamConfig.MAX_QUESTIONS)) },
-                            modifier = Modifier.size(48.dp).testTag("exam_questions_plus_button"),
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = "Artır", tint = vip.emerald)
-                        }
-                    }
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    listOf(10, 20, 30, 50, 100).forEach { preset ->
-                        FilterChip(
-                            selected = effectiveQuestions == preset,
-                            onClick = { onSetQuestionCount(preset) },
-                            label = { Text("$preset") },
-                            modifier = Modifier.testTag("exam_count_chip_$preset"),
-                        )
-                    }
-                }
-            }
-
-            // Duration setting
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "İmtahan vaxtı:",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = vip.textPrimary,
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        IconButton(
-                            onClick = { onSetDurationMinutes((durationMin - 5).coerceAtLeast(1)) },
-                            modifier = Modifier.size(48.dp).testTag("exam_minutes_minus_button"),
-                        ) {
-                            Icon(Icons.Default.Remove, contentDescription = "Vaxtı azalt", tint = vip.textSecondary)
-                        }
-                        Text(
-                            text = "$durationMin dəq",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = vip.emerald,
-                        )
-                        IconButton(
-                            onClick = { onSetDurationMinutes((durationMin + 5).coerceAtMost(ExamConfig.MAX_DURATION_MINUTES)) },
-                            modifier = Modifier.size(48.dp).testTag("exam_minutes_plus_button"),
-                        ) {
-                            Icon(Icons.Default.Add, contentDescription = "Vaxtı artır", tint = vip.emerald)
-                        }
-                    }
-                }
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    listOf(10, 15, 30, 45, 60).forEach { mins ->
-                        FilterChip(
-                            selected = durationMin == mins,
-                            onClick = { onSetDurationMinutes(mins) },
-                            label = { Text("$mins dəq") },
-                            modifier = Modifier.testTag("exam_time_chip_$mins"),
-                        )
-                    }
-                }
-            }
-
-            Button(
-                onClick = onStartLocalExam,
-                enabled = uiState.totalCount > 0,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 50.dp)
-                    .testTag("exam_start_local_button"),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = vip.emerald,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                ),
+                    .clickable(onClick = onToggleExpanded)
+                    .padding(14.dp)
+                    .testTag("exam_section_toggle_header"),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.size(6.dp))
-                Text("İmtahana Başla")
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Timer,
+                        contentDescription = s.createExamTitle,
+                        tint = vip.gold,
+                        modifier = Modifier.size(22.dp),
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = s.createExamTitle,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = vip.gold,
+                        )
+                        Text(
+                            text = if (expanded) {
+                                "$effectiveQuestions ${s.questionsCountUnit} • $durationMin ${s.minutesShort}"
+                            } else {
+                                s.createExamCollapsedHint
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = vip.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = s.createExamTitle,
+                    tint = vip.gold,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
+
+            AnimatedVisibility(visible = expanded) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    HorizontalDivider(color = vip.border)
+
+                    // Question count setting
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = s.examQuestionCountLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = vip.textPrimary,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                IconButton(
+                                    onClick = { onSetQuestionCount((effectiveQuestions - 5).coerceAtLeast(1)) },
+                                    modifier = Modifier.size(48.dp).testTag("exam_questions_minus_button"),
+                                ) {
+                                    Icon(Icons.Default.Remove, contentDescription = "-", tint = vip.textSecondary)
+                                }
+                                Text(
+                                    text = "$effectiveQuestions ${s.questionsCountUnit}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = vip.gold,
+                                )
+                                IconButton(
+                                    onClick = { onSetQuestionCount((effectiveQuestions + 5).coerceAtMost(ExamConfig.MAX_QUESTIONS)) },
+                                    modifier = Modifier.size(48.dp).testTag("exam_questions_plus_button"),
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = "+", tint = vip.emerald)
+                                }
+                            }
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            listOf(10, 20, 30, 50, 100).forEach { preset ->
+                                FilterChip(
+                                    selected = effectiveQuestions == preset,
+                                    onClick = { onSetQuestionCount(preset) },
+                                    label = { Text("$preset") },
+                                    modifier = Modifier.testTag("exam_count_chip_$preset"),
+                                )
+                            }
+                        }
+                    }
+
+                    // Duration setting
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = s.examDurationLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = vip.textPrimary,
+                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                            ) {
+                                IconButton(
+                                    onClick = { onSetDurationMinutes((durationMin - 5).coerceAtLeast(1)) },
+                                    modifier = Modifier.size(48.dp).testTag("exam_minutes_minus_button"),
+                                ) {
+                                    Icon(Icons.Default.Remove, contentDescription = "-", tint = vip.textSecondary)
+                                }
+                                Text(
+                                    text = "$durationMin ${s.minutesShort}",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = vip.emerald,
+                                )
+                                IconButton(
+                                    onClick = { onSetDurationMinutes((durationMin + 5).coerceAtMost(ExamConfig.MAX_DURATION_MINUTES)) },
+                                    modifier = Modifier.size(48.dp).testTag("exam_minutes_plus_button"),
+                                ) {
+                                    Icon(Icons.Default.Add, contentDescription = "+", tint = vip.emerald)
+                                }
+                            }
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            listOf(10, 15, 30, 45, 60).forEach { mins ->
+                                FilterChip(
+                                    selected = durationMin == mins,
+                                    onClick = { onSetDurationMinutes(mins) },
+                                    label = { Text("$mins ${s.minutesShort}") },
+                                    modifier = Modifier.testTag("exam_time_chip_$mins"),
+                                )
+                            }
+                        }
+                    }
+
+                    Button(
+                        onClick = onStartLocalExam,
+                        enabled = uiState.totalCount > 0,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 50.dp)
+                            .testTag("exam_start_local_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = vip.emerald,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ),
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text(s.startExamButton)
+                    }
+                }
             }
         }
     }
@@ -766,6 +903,7 @@ private fun StatisticsSettingsSection(
     onRequestClearStatistics: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = vip.surfaceElevated,
@@ -788,18 +926,18 @@ private fun StatisticsSettingsSection(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Assessment,
-                        contentDescription = "Statistika Bölməsi",
+                        contentDescription = s.statisticsTitle,
                         tint = vip.emerald,
                         modifier = Modifier.size(20.dp),
                     )
                     Column {
                         Text(
-                            text = "Statistika Bölməsi",
+                            text = s.statisticsTitle,
                             style = MaterialTheme.typography.titleMedium,
                             color = vip.emerald,
                         )
                         Text(
-                            text = stats?.bankTitle ?: "Fayl seçilməyib",
+                            text = stats?.bankTitle ?: s.noFileSelected,
                             style = MaterialTheme.typography.bodySmall,
                             color = vip.textSecondary,
                             maxLines = 1,
@@ -814,7 +952,7 @@ private fun StatisticsSettingsSection(
                         border = BorderStroke(1.dp, vip.emeraldBorder),
                     ) {
                         Text(
-                            text = "${stats.accuracyPercent}% dəqiqlik",
+                            text = "${stats.accuracyPercent}${s.accuracyPercentBadgeSuffix}",
                             style = MaterialTheme.typography.labelSmall,
                             color = vip.emerald,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -825,13 +963,13 @@ private fun StatisticsSettingsSection(
 
             if (stats != null) {
                 Text(
-                    text = "Orta sual vaxtı: ${stats.avgSecondsPerTimedQuestion} san • Səhv sual: ${stats.weakCount} • Ümumi vaxt: ${QuizEngine.formatDurationHumanAz(stats.totalTimeSeconds)}",
+                    text = "${stats.avgSecondsPerTimedQuestion} ${s.secondsShort} • ${s.tabWeakShort}: ${stats.weakCount} • ${QuizEngine.formatDurationHumanAz(stats.totalTimeSeconds)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = vip.textPrimary,
                 )
             } else {
                 Text(
-                    text = "Yüklənən fayl üzrə hər sualın vaxtı, səhvlər və imtahan hazırlığı göstəriciləri burada görünəcək.",
+                    text = s.statsEmptyHint,
                     style = MaterialTheme.typography.bodySmall,
                     color = vip.textSecondary,
                 )
@@ -856,7 +994,7 @@ private fun StatisticsSettingsSection(
                 ) {
                     Icon(Icons.Default.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
-                    Text("Statistikaya Bax", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(s.viewStatisticsButton, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
                 OutlinedButton(
@@ -870,12 +1008,12 @@ private fun StatisticsSettingsSection(
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteSweep,
-                        contentDescription = "Statistikanı təmizlə",
+                        contentDescription = s.clearButton,
                         tint = vip.rose,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.size(4.dp))
-                    Text("Təmizlə", color = vip.rose)
+                    Text(s.clearButton, color = vip.rose)
                 }
             }
         }
@@ -887,7 +1025,7 @@ private fun ToolRowAction(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    accentColor: androidx.compose.ui.graphics.Color,
+    accentColor: Color,
     testTag: String,
     onClick: () -> Unit,
 ) {
@@ -947,6 +1085,7 @@ fun PasteTextDialog(
     onDismiss: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     var title by remember { mutableStateOf("") }
     var rawText by remember { mutableStateOf("") }
 
@@ -969,7 +1108,7 @@ fun PasteTextDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Mətndən Test Yarat",
+                        text = s.pasteDialogTitle,
                         style = MaterialTheme.typography.titleLarge,
                         color = vip.textPrimary,
                     )
@@ -979,7 +1118,7 @@ fun PasteTextDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Bağla",
+                            contentDescription = s.closeCd,
                             tint = vip.textSecondary,
                         )
                     }
@@ -988,7 +1127,7 @@ fun PasteTextDialog(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Test bazasının adı (istəyə bağlı)") },
+                    label = { Text(s.pasteTitleHint) },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
@@ -1004,7 +1143,7 @@ fun PasteTextDialog(
                         FilterChip(
                             selected = selectedRule == rule,
                             onClick = { onSelectRule(rule) },
-                            label = { Text(rule.label) },
+                            label = { Text(s.ruleLabel(rule)) },
                         )
                     }
                 }
@@ -1012,7 +1151,7 @@ fun PasteTextDialog(
                 OutlinedTextField(
                     value = rawText,
                     onValueChange = { rawText = it },
-                    label = { Text("1. Sual?\nA) Variant\nB) Variant...") },
+                    label = { Text(s.pasteBodyHint) },
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1036,7 +1175,7 @@ fun PasteTextDialog(
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 ) {
-                    Text("Analiz et və Yüklə")
+                    Text(s.pasteCreateButton)
                 }
             }
         }
@@ -1051,6 +1190,7 @@ fun QuestionGridDialog(
     onDismiss: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -1072,7 +1212,7 @@ fun QuestionGridDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Suallar Xəritəsi (${items.size})",
+                        text = "${s.gridDialogTitle} (${items.size})",
                         style = MaterialTheme.typography.titleLarge,
                         color = vip.gold,
                     )
@@ -1082,7 +1222,7 @@ fun QuestionGridDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Bağla",
+                            contentDescription = s.closeCd,
                             tint = vip.textSecondary,
                         )
                     }

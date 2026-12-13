@@ -23,6 +23,7 @@ import com.aistudio.testbaza.core.domain.QuizQuestion
 import com.aistudio.testbaza.core.domain.SessionQuestionItem
 import com.aistudio.testbaza.core.domain.ShareResultPayload
 import com.aistudio.testbaza.core.domain.StudyMode
+import com.aistudio.testbaza.core.domain.TestBazaLanguage
 import com.aistudio.testbaza.core.domain.TestBazaThemeMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -45,6 +46,7 @@ data class TestBazaUiState(
     val isLoading: Boolean = true,
     val isImporting: Boolean = false,
     val themeMode: TestBazaThemeMode = TestBazaThemeMode.DARK,
+    val language: TestBazaLanguage = TestBazaLanguage.AZ,
     val banks: List<QuizBank> = emptyList(),
     val activeBank: QuizBank? = null,
     val rawQuestions: List<QuizQuestion> = emptyList(),
@@ -255,6 +257,7 @@ class TestBazaViewModel(
                 _activeBankId,
                 questionsFlow,
                 prefs.themeModeFlow,
+                prefs.languageFlow,
                 prefs.shuffleEnabledFlow,
                 prefs.examConfigFlow,
                 _sessionState,
@@ -269,14 +272,15 @@ class TestBazaViewModel(
                 @Suppress("UNCHECKED_CAST")
                 val rawQuestions = values[3] as List<QuizQuestion>
                 val theme = values[4] as TestBazaThemeMode
-                val shuffleEnabled = values[5] as Boolean
-                val examConfig = values[6] as ExamConfig
-                val session = values[7] as SessionState
-                val statsBankId = values[8] as Long?
+                val language = values[5] as TestBazaLanguage
+                val shuffleEnabled = values[6] as Boolean
+                val examConfig = values[7] as ExamConfig
+                val session = values[8] as SessionState
+                val statsBankId = values[9] as Long?
                 @Suppress("UNCHECKED_CAST")
-                val statsQuestions = values[9] as List<QuizQuestion>
+                val statsQuestions = values[10] as List<QuizQuestion>
                 @Suppress("UNCHECKED_CAST")
-                val statsHistory = values[10] as List<ExamAttemptHistoryItem>
+                val statsHistory = values[11] as List<ExamAttemptHistoryItem>
 
                 val resolvedBank = if (activeId != null) banks.firstOrNull { it.id == activeId } else null
                 val validQuestions = if (activeId == null) emptyList() else rawQuestions.filter { it.bankId == activeId }
@@ -303,6 +307,7 @@ class TestBazaViewModel(
                     isLoading = !ready,
                     isImporting = session.isImporting,
                     themeMode = theme,
+                    language = language,
                     banks = banks,
                     activeBank = resolvedBank,
                     rawQuestions = validQuestions,
@@ -1083,6 +1088,122 @@ class TestBazaViewModel(
         }
     }
 
+    fun applyDocumentSectionEdit(question: QuizQuestion, editedSectionText: String) {
+        if (question.rowId <= 0L) return
+        val parsed = QuizEngine.parseSingleQuestionDocumentBlock(
+            rawBlock = editedSectionText,
+            fallbackNumber = question.questionNumber,
+        )
+        if (parsed == null || parsed.allOptions.size < 2) {
+            setStatus(
+                localizedMsg(
+                    az = "Seçilmiş hissədə sual mətni və ən azı 2 variant düzgün formatda olmalıdır.",
+                    en = "The selected section must contain question text and at least 2 valid options.",
+                    ru = "Выбранный фрагмент должен содержать текст вопроса и минимум 2 варианта ответа.",
+                ),
+                isError = true,
+            )
+            return
+        }
+        viewModelScope.launch {
+            repository.updateQuestionContent(
+                rowId = question.rowId,
+                questionText = parsed.questionText,
+                allOptions = parsed.allOptions,
+                correctText = parsed.correctText,
+                hasConfirmedKey = true,
+            )
+            setStatus(
+                localizedMsg(
+                    az = "Sual #${question.questionNumber} sənəd redaktorundan yeniləndi.",
+                    en = "Question #${question.questionNumber} updated from document editor.",
+                    ru = "Вопрос #${question.questionNumber} обновлён из редактора документа.",
+                ),
+                isError = false,
+            )
+        }
+    }
+
+    fun applyFullDocumentEdit(editedFullText: String) {
+        val bank = _uiState.value.activeBank ?: return
+        viewModelScope.launch {
+            _sessionState.update { it.copy(isImporting = true, statusMessage = null) }
+            val result = repository.replaceBankQuestionsFromRawText(
+                bankId = bank.id,
+                bankTitle = bank.title,
+                rawText = editedFullText,
+                rule = AnswerRule.MARKER,
+            )
+            result.fold(
+                onSuccess = { count ->
+                    _sessionState.update {
+                        it.copy(
+                            isImporting = false,
+                            forceRebuild = true,
+                            statusMessage = localizedMsg(
+                                az = "Sənəd yeniləndi: $count sual bazaya tətbiq olundu.",
+                                en = "Document updated: $count questions applied.",
+                                ru = "Документ обновлён: применено $count вопросов.",
+                            ),
+                            isStatusError = false,
+                        )
+                    }
+                },
+                onFailure = { err ->
+                    _sessionState.update {
+                        it.copy(
+                            isImporting = false,
+                            statusMessage = err.message ?: localizedMsg(
+                                az = "Sənəd mətni analiz edilə bilmədi.",
+                                en = "Could not parse document text.",
+                                ru = "Не удалось распознать текст документа.",
+                            ),
+                            isStatusError = true,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun reloadActiveBankFromSourceFile() {
+        val bank = _uiState.value.activeBank ?: return
+        val rule = _sessionState.value.importRule
+        viewModelScope.launch {
+            _sessionState.update { it.copy(isImporting = true, statusMessage = null) }
+            val result = repository.reimportBankFromSourceUri(bank.id, rule)
+            result.fold(
+                onSuccess = { count ->
+                    _sessionState.update {
+                        it.copy(
+                            isImporting = false,
+                            forceRebuild = true,
+                            statusMessage = localizedMsg(
+                                az = "Orijinal fayldan yeniləndi: $count sual.",
+                                en = "Reloaded from source file: $count questions.",
+                                ru = "Обновлено из файла: $count вопросов.",
+                            ),
+                            isStatusError = false,
+                        )
+                    }
+                },
+                onFailure = { err ->
+                    _sessionState.update {
+                        it.copy(
+                            isImporting = false,
+                            statusMessage = err.message ?: localizedMsg(
+                                az = "Orijinal fayldan yeniləmək mümkün olmadı.",
+                                en = "Could not reload from source file.",
+                                ru = "Не удалось обновить из исходного файла.",
+                            ),
+                            isStatusError = true,
+                        )
+                    }
+                },
+            )
+        }
+    }
+
     fun selectAllFirstOptions() {
         val bankId = _uiState.value.activeBank?.id ?: return
         viewModelScope.launch {
@@ -1175,6 +1296,16 @@ class TestBazaViewModel(
             TestBazaThemeMode.DARK
         }
         viewModelScope.launch { prefs.setThemeMode(next) }
+    }
+
+    fun setLanguage(language: TestBazaLanguage) {
+        viewModelScope.launch { prefs.setLanguage(language) }
+    }
+
+    private fun localizedMsg(az: String, en: String, ru: String): String = when (_uiState.value.language) {
+        TestBazaLanguage.AZ -> az
+        TestBazaLanguage.EN -> en
+        TestBazaLanguage.RU -> ru
     }
 
     fun exportHtmlToUri(uri: Uri) {

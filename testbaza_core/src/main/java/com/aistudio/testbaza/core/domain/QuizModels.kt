@@ -25,12 +25,20 @@ enum class TestBazaThemeMode {
     LIGHT,
 }
 
+enum class TestBazaLanguage(val code: String, val nativeName: String) {
+    AZ("az", "Azərbaycan"),
+    EN("en", "English"),
+    RU("ru", "Русский"),
+}
+
 data class QuizBank(
     val id: Long,
     val title: String,
     val createdAtEpochMs: Long,
     val isDefault: Boolean,
     val questionCount: Int,
+    val sourceUri: String? = null,
+    val sourceMimeType: String? = null,
 )
 
 data class QuizQuestion(

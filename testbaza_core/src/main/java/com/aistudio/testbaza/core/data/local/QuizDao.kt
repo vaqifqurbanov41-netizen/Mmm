@@ -13,7 +13,7 @@ interface QuizDao {
 
     @Query(
         """
-        SELECT b.id, b.title, b.createdAtEpochMs, b.isDefault,
+        SELECT b.id, b.title, b.createdAtEpochMs, b.isDefault, b.sourceUri, b.sourceMimeType,
                COUNT(q.rowId) AS questionCount
         FROM quiz_banks b
         LEFT JOIN quiz_questions q ON q.bankId = b.id
@@ -28,6 +28,9 @@ interface QuizDao {
 
     @Query("SELECT * FROM quiz_banks WHERE isDefault = 1 LIMIT 1")
     suspend fun getDefaultBank(): QuizBankEntity?
+
+    @Query("SELECT * FROM quiz_banks WHERE id = :bankId LIMIT 1")
+    suspend fun getBankById(bankId: Long): QuizBankEntity?
 
     @Query("SELECT * FROM quiz_banks WHERE title = :title LIMIT 1")
     suspend fun getBankByTitle(title: String): QuizBankEntity?
@@ -61,6 +64,18 @@ interface QuizDao {
         val bankId = insertBank(bank)
         insertQuestions(questions.map { it.copy(bankId = bankId) })
         return bankId
+    }
+
+    @Query("DELETE FROM quiz_questions WHERE bankId = :bankId")
+    suspend fun deleteQuestionsForBank(bankId: Long)
+
+    @Transaction
+    suspend fun replaceQuestionsForBank(
+        bankId: Long,
+        questions: List<QuizQuestionEntity>,
+    ) {
+        deleteQuestionsForBank(bankId)
+        insertQuestions(questions.map { it.copy(bankId = bankId) })
     }
 
     @Query("DELETE FROM quiz_banks WHERE id = :bankId")

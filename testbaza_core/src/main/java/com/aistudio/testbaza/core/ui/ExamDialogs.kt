@@ -72,16 +72,20 @@ import com.aistudio.testbaza.core.domain.FileStatisticsSummary
 import com.aistudio.testbaza.core.domain.QuizBank
 import com.aistudio.testbaza.core.domain.QuizEngine
 import com.aistudio.testbaza.core.domain.ShareResultPayload
+import com.aistudio.testbaza.core.ui.theme.EnTestBazaStrings
+import com.aistudio.testbaza.core.ui.theme.LocalTestBazaStrings
 import com.aistudio.testbaza.core.ui.theme.LocalVipColors
+import com.aistudio.testbaza.core.ui.theme.RuTestBazaStrings
+import com.aistudio.testbaza.core.ui.theme.TestBazaStrings
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private enum class StatsTab(val label: String) {
-    SUMMARY("Ümumi"),
-    ERRORS("Səhvlər"),
-    TIMINGS("Sual Vaxtları"),
-    HISTORY("Tarixçə"),
+private enum class StatsTab {
+    SUMMARY,
+    ERRORS,
+    TIMINGS,
+    HISTORY,
 }
 
 @Composable
@@ -91,6 +95,7 @@ fun ShareResultDialog(
     onDismiss: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val context = LocalContext.current
     var includeDetails by remember { mutableStateOf(true) }
 
@@ -124,12 +129,12 @@ fun ShareResultDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Nəticəni Paylaş",
+                            text = s.shareResultTitle,
                             style = MaterialTheme.typography.titleLarge,
                             color = vip.gold,
                         )
                         Text(
-                            text = payload.title.ifBlank { "Testbaza" },
+                            text = payload.title.ifBlank { s.appTitle },
                             style = MaterialTheme.typography.bodySmall,
                             color = vip.textSecondary,
                             maxLines = 1,
@@ -144,29 +149,29 @@ fun ShareResultDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Bağla",
+                            contentDescription = s.closeCd,
                             tint = vip.textSecondary,
                         )
                     }
                 }
 
                 Text(
-                    text = "Paylaşım formatını seçin:",
+                    text = s.shareFormatLabel,
                     style = MaterialTheme.typography.labelLarge,
                     color = vip.textPrimary,
                 )
 
                 ShareModeOptionCard(
-                    title = "Statistik məlumatlar və səhvlərlə birgə",
-                    subtitle = "Nəticə faizi, orta/ən sürətli/ən yavaş sual, hər sualın vaxtı və səhv edilən sualların tam izahı",
+                    title = s.shareDetailedTitle,
+                    subtitle = s.shareDetailedSubtitle,
                     selected = includeDetails,
                     testTag = "share_mode_detailed_card",
                     onClick = { includeDetails = true },
                 )
 
                 ShareModeOptionCard(
-                    title = "Sadəcə nəticə olaraq paylaş",
-                    subtitle = "Yalnız test adı, düzgün/səhv/boş sayı, bal faizi və ümumi müddət",
+                    title = s.shareSimpleTitle,
+                    subtitle = s.shareSimpleSubtitle,
                     selected = !includeDetails,
                     testTag = "share_mode_summary_card",
                     onClick = { includeDetails = false },
@@ -213,15 +218,15 @@ fun ShareResultDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.ContentCopy,
-                            contentDescription = "Nəticəni kopyala",
+                            contentDescription = s.copyButton,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.size(6.dp))
-                        Text("Kopyala")
+                        Text(s.copyButton)
                     }
 
                     Button(
-                        onClick = { shareTextViaIntent(context, payload.title, formattedText) },
+                        onClick = { shareTextViaIntent(context, payload.title, formattedText, s.shareResultTitle) },
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 50.dp)
@@ -234,11 +239,11 @@ fun ShareResultDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Share,
-                            contentDescription = "Paylaş",
+                            contentDescription = s.shareButton,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.size(6.dp))
-                        Text("Paylaş")
+                        Text(s.shareButton)
                     }
                 }
             }
@@ -310,6 +315,7 @@ fun FileStatisticsDialog(
     onDismiss: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     var activeTab by remember { mutableStateOf(StatsTab.SUMMARY) }
     var sortTimingsBySlowest by remember { mutableStateOf(true) }
     var showClearConfirm by remember { mutableStateOf(false) }
@@ -323,12 +329,15 @@ fun FileStatisticsDialog(
         )
 
     if (showClearConfirm && stats != null) {
+        val clearConfirmMsg = when (s) {
+            EnTestBazaStrings -> "All question timings, mistakes, mastery status, and exam history for \"${stats.bankTitle}\" will be deleted. Questions and correct answers stay intact."
+            RuTestBazaStrings -> "Вся статистика времени, ошибок, изучения и история экзаменов для \"${stats.bankTitle}\" будет удалена. Вопросы и правильные ответы сохранятся."
+            else -> "\"${stats.bankTitle}\" faylına aid bütün sual vaxtları, səhvlər, mənimsəmə statusları və imtahan tarixçəsi silinəcək. Suallar və doğru cavablar saxlanacaq."
+        }
         AlertDialog(
             onDismissRequest = { showClearConfirm = false },
-            title = { Text("Statistika təmizlənsin?") },
-            text = {
-                Text("\"${stats.bankTitle}\" faylına aid bütün sual vaxtları, səhvlər, mənimsəmə statusları və imtahan tarixçəsi silinəcək. Suallar və doğru cavablar saxlanacaq.")
-            },
+            title = { Text(s.clearStatsTitle) },
+            text = { Text(clearConfirmMsg) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -338,12 +347,12 @@ fun FileStatisticsDialog(
                     colors = ButtonDefaults.buttonColors(containerColor = vip.rose),
                     modifier = Modifier.testTag("confirm_clear_stats_button"),
                 ) {
-                    Text("Təmizlə")
+                    Text(s.clearButton)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearConfirm = false }) {
-                    Text("Ləğv et")
+                    Text(s.cancelAction)
                 }
             },
         )
@@ -388,19 +397,19 @@ fun FileStatisticsDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Assessment,
-                                contentDescription = "Statistika",
+                                contentDescription = s.statisticsTitle,
                                 tint = vip.gold,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Statistika Bölməsi",
+                                text = s.statisticsTitle,
                                 style = MaterialTheme.typography.titleLarge,
                                 color = vip.gold,
                             )
                             Text(
-                                text = stats?.bankTitle ?: "Yüklənmiş fayl üzrə analiz",
+                                text = stats?.bankTitle ?: s.noFileSelected,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = vip.textSecondary,
                                 maxLines = 1,
@@ -416,7 +425,7 @@ fun FileStatisticsDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Bağla",
+                            contentDescription = s.closeCd,
                             tint = vip.textSecondary,
                         )
                     }
@@ -430,7 +439,7 @@ fun FileStatisticsDialog(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            text = "Statistika görmək üçün əvvəlcə Word, PDF və ya TXT test faylı yükləyin.",
+                            text = s.statsEmptyHint,
                             style = MaterialTheme.typography.bodyMedium,
                             color = vip.textSecondary,
                             modifier = Modifier.padding(18.dp),
@@ -467,9 +476,10 @@ fun FileStatisticsDialog(
                     ) {
                         StatsTab.entries.forEach { tab ->
                             val tabLabel = when (tab) {
-                                StatsTab.ERRORS -> "Səhvlər (${stats.mostWrongQuestions.size})"
-                                StatsTab.HISTORY -> "Tarixçə (${history.size})"
-                                else -> tab.label
+                                StatsTab.SUMMARY -> s.statsTabSummary
+                                StatsTab.ERRORS -> "${s.statsTabErrors} (${stats.mostWrongQuestions.size})"
+                                StatsTab.TIMINGS -> s.statsTabTimings
+                                StatsTab.HISTORY -> "${s.statsTabHistory} (${history.size})"
                             }
                             FilterChip(
                                 selected = activeTab == tab,
@@ -537,13 +547,13 @@ fun FileStatisticsDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DeleteSweep,
-                                contentDescription = "Statistikanı təmizlə",
+                                contentDescription = s.clearButton,
                                 tint = if (hasAnyStats) vip.rose else vip.textSecondary,
                                 modifier = Modifier.size(18.dp),
                             )
                             Spacer(Modifier.size(6.dp))
                             Text(
-                                text = "Təmizlə",
+                                text = s.clearButton,
                                 color = if (hasAnyStats) vip.rose else vip.textSecondary,
                             )
                         }
@@ -559,7 +569,7 @@ fun FileStatisticsDialog(
                                 contentColor = MaterialTheme.colorScheme.onPrimary,
                             ),
                         ) {
-                            Text("Bağla")
+                            Text(s.closeCd)
                         }
                     }
                 }
@@ -571,21 +581,74 @@ fun FileStatisticsDialog(
 @Composable
 private fun SummaryStatsTabContent(stats: FileStatisticsSummary) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val coverageFraction = if (stats.totalQuestions > 0) {
         stats.answeredQuestionsCount.toFloat() / stats.totalQuestions.toFloat()
     } else 0f
 
-    val examReadinessTip = when {
-        stats.totalAttempts == 0 ->
-            "Sualları işlədikcə hər suala sərf olunan vaxt, dəqiqlik faizi və səhv etdiyiniz mövzular burada avtomatik hesablanacaq."
-        stats.weakCount > 0 && stats.avgSecondsPerTimedQuestion > 45L ->
-            "İmtahandan əvvəl ${stats.weakCount} səhv sualı təkrarlayın. Orta cavab vaxtınız (${stats.avgSecondsPerTimedQuestion} san) bir qədər yüksəkdir — sürətli sınaq rejimi faydalı olar."
-        stats.weakCount > 0 ->
-            "${stats.weakCount} sualda səhviniz qeydə alınıb. 'Səhvlər' bölməsindən onları ayrıca məşq edərək nəticənizi yüksəldə bilərsiniz."
-        stats.accuracyPercent >= 85 && stats.answeredQuestionsCount >= stats.totalQuestions / 2 ->
-            "İmtahana hazırlığınız əladır (${stats.accuracyPercent}% dəqiqlik). Vaxt idarəetməsini qorumaq üçün qarışıq sınaq imtahanı işləyin."
-        else ->
-            "Bazanı tam əhatə etmək üçün qalan ${stats.newCount} yeni sualı da tamamlayın."
+    val examReadinessTip = when (s) {
+        EnTestBazaStrings -> when {
+            stats.totalAttempts == 0 ->
+                "Per-question timing, accuracy, and mistakes will appear automatically as you practice."
+            stats.weakCount > 0 && stats.avgSecondsPerTimedQuestion > 45L ->
+                "Review your ${stats.weakCount} weak questions before the exam. Average speed (${stats.avgSecondsPerTimedQuestion}s) is slightly high — timed practice helps."
+            stats.weakCount > 0 ->
+                "You have ${stats.weakCount} questions with mistakes. Practice them in the Mistakes tab to improve your score."
+            stats.accuracyPercent >= 85 && stats.answeredQuestionsCount >= stats.totalQuestions / 2 ->
+                "Strong exam readiness (${stats.accuracyPercent}% accuracy). Take a shuffled timed exam to lock in pacing."
+            else ->
+                "Complete the remaining ${stats.newCount} new questions to cover the full bank."
+        }
+        RuTestBazaStrings -> when {
+            stats.totalAttempts == 0 ->
+                "Время на каждый вопрос, точность и ошибки будут вычисляться автоматически по мере решения."
+            stats.weakCount > 0 && stats.avgSecondsPerTimedQuestion > 45L ->
+                "Повторите ${stats.weakCount} ошибочных вопросов перед экзаменом. Среднее время (${stats.avgSecondsPerTimedQuestion} сек) великовато — тренируйте темп."
+            stats.weakCount > 0 ->
+                "Ошибки отмечены в ${stats.weakCount} вопросах. Отработайте их во вкладке Ошибки."
+            stats.accuracyPercent >= 85 && stats.answeredQuestionsCount >= stats.totalQuestions / 2 ->
+                "Отличная готовность к экзамену (${stats.accuracyPercent}% точности). Пройдите смешанный пробный экзамен на время."
+            else ->
+                "Пройдите оставшиеся ${stats.newCount} новых вопросов, чтобы охватить всю базу."
+        }
+        else -> when {
+            stats.totalAttempts == 0 ->
+                "Sualları işlədikcə hər suala sərf olunan vaxt, dəqiqlik faizi və səhv etdiyiniz mövzular burada avtomatik hesablanacaq."
+            stats.weakCount > 0 && stats.avgSecondsPerTimedQuestion > 45L ->
+                "İmtahandan əvvəl ${stats.weakCount} səhv sualı təkrarlayın. Orta cavab vaxtınız (${stats.avgSecondsPerTimedQuestion} san) bir qədər yüksəkdir — sürətli sınaq rejimi faydalı olar."
+            stats.weakCount > 0 ->
+                "${stats.weakCount} sualda səhviniz qeydə alınıb. 'Səhvlər' bölməsindən onları ayrıca məşq edərək nəticənizi yüksəldə bilərsiniz."
+            stats.accuracyPercent >= 85 && stats.answeredQuestionsCount >= stats.totalQuestions / 2 ->
+                "İmtahana hazırlığınız əladır (${stats.accuracyPercent}% dəqiqlik). Vaxt idarəetməsini qorumaq üçün qarışıq sınaq imtahanı işləyin."
+            else ->
+                "Bazanı tam əhatə etmək üçün qalan ${stats.newCount} yeni sualı da tamamlayın."
+        }
+    }
+
+    val masteredCardTitle = when (s) {
+        EnTestBazaStrings -> "Mastered"
+        RuTestBazaStrings -> "Изучено"
+        else -> "Mənimsənilib"
+    }
+    val weakCardTitle = when (s) {
+        EnTestBazaStrings -> "Mistake Bank"
+        RuTestBazaStrings -> "Ошибки"
+        else -> "Səhv Bazası"
+    }
+    val attemptsSuffix = when (s) {
+        EnTestBazaStrings -> "Total ${stats.totalAttempts} answers"
+        RuTestBazaStrings -> "Всего ${stats.totalAttempts} ответов"
+        else -> "Cəmi ${stats.totalAttempts} cavab"
+    }
+    val readinessTitle = when (s) {
+        EnTestBazaStrings -> "Exam Readiness Analysis"
+        RuTestBazaStrings -> "Анализ готовности"
+        else -> "İmtahana Hazırlıq Analizi"
+    }
+    val avgPrefix = when (s) {
+        EnTestBazaStrings -> "Avg"
+        RuTestBazaStrings -> "Сред."
+        else -> "Orta"
     }
 
     Column(
@@ -599,16 +662,16 @@ private fun SummaryStatsTabContent(stats: FileStatisticsSummary) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             StatsKpiCard(
-                title = "Dəqiqlik",
+                title = s.accuracyLabel,
                 value = "${stats.accuracyPercent}%",
-                subtitle = "${stats.totalCorrectAttempts} düzgün • ${stats.totalWrongAttempts} səhv",
+                subtitle = "${stats.totalCorrectAttempts} ${s.correctWord} • ${stats.totalWrongAttempts} ${s.wrongWord}",
                 accent = vip.emerald,
                 modifier = Modifier.weight(1f),
             )
             StatsKpiCard(
-                title = "Ümumi Vaxt",
-                value = QuizEngine.formatDurationHumanAz(stats.totalTimeSeconds),
-                subtitle = "Orta: ${stats.avgSecondsPerTimedQuestion} san/sual",
+                title = s.totalTimeSpentLabel,
+                value = formatDurationLocalized(stats.totalTimeSeconds, s),
+                subtitle = "$avgPrefix: ${stats.avgSecondsPerTimedQuestion} ${s.secondsShort}/${s.questionWord.lowercase()}",
                 accent = vip.gold,
                 modifier = Modifier.weight(1f),
             )
@@ -619,16 +682,16 @@ private fun SummaryStatsTabContent(stats: FileStatisticsSummary) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             StatsKpiCard(
-                title = "Mənimsənilib",
+                title = masteredCardTitle,
                 value = "${stats.masteredCount}/${stats.totalQuestions}",
-                subtitle = "${stats.newCount} yeni sual",
+                subtitle = "${stats.newCount} ${s.masteryNew.lowercase()}",
                 accent = vip.emerald,
                 modifier = Modifier.weight(1f),
             )
             StatsKpiCard(
-                title = "Səhv Bazası",
-                value = "${stats.weakCount} sual",
-                subtitle = "Cəmi ${stats.totalAttempts} cavab",
+                title = weakCardTitle,
+                value = "${stats.weakCount} ${s.questionsCountUnit}",
+                subtitle = attemptsSuffix,
                 accent = if (stats.weakCount > 0) vip.rose else vip.emerald,
                 modifier = Modifier.weight(1f),
             )
@@ -660,13 +723,13 @@ private fun SummaryStatsTabContent(stats: FileStatisticsSummary) {
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = "İmtahana Hazırlıq Analizi",
+                            text = readinessTitle,
                             style = MaterialTheme.typography.titleSmall,
                             color = vip.gold,
                         )
                     }
                     Text(
-                        text = "${stats.answeredQuestionsCount}/${stats.totalQuestions} sual",
+                        text = "${stats.answeredQuestionsCount}/${stats.totalQuestions} ${s.questionsCountUnit}",
                         style = MaterialTheme.typography.labelMedium,
                         color = vip.textSecondary,
                     )
@@ -683,8 +746,14 @@ private fun SummaryStatsTabContent(stats: FileStatisticsSummary) {
 
                 if (stats.estimated50QuestionSeconds > 0L) {
                     val estCount = minOf(50, maxOf(1, stats.totalQuestions))
+                    val formattedEst = formatDurationLocalized(stats.estimated50QuestionSeconds, s)
+                    val estText = when (s) {
+                        EnTestBazaStrings -> "Estimated pace for $estCount questions: $formattedEst"
+                        RuTestBazaStrings -> "Прогноз времени на $estCount вопр.: $formattedEst"
+                        else -> "$estCount suallıq imtahan üçün təxmini sürətiniz: $formattedEst"
+                    }
                     Text(
-                        text = "$estCount suallıq imtahan üçün təxmini sürətiniz: ${QuizEngine.formatDurationHumanAz(stats.estimated50QuestionSeconds)}",
+                        text = estText,
                         style = MaterialTheme.typography.labelLarge,
                         color = vip.emerald,
                     )
@@ -710,7 +779,7 @@ private fun SummaryStatsTabContent(stats: FileStatisticsSummary) {
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Ən Çox Vaxt Aparan Suallar",
+                        text = s.statsSlowestQuestions,
                         style = MaterialTheme.typography.titleSmall,
                         color = vip.textPrimary,
                     )
@@ -729,7 +798,7 @@ private fun SummaryStatsTabContent(stats: FileStatisticsSummary) {
                                 modifier = Modifier.weight(1f).padding(end = 8.dp),
                             )
                             Text(
-                                text = "${q.averageTimeSeconds} san",
+                                text = "${q.averageTimeSeconds} ${s.secondsShort}",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = vip.gold,
@@ -791,6 +860,13 @@ private fun ErrorsStatsTabContent(
     onPracticeWeak: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
+    val avgPrefix = when (s) {
+        EnTestBazaStrings -> "Avg"
+        RuTestBazaStrings -> "Сред."
+        else -> "Orta"
+    }
+
     if (stats.mostWrongQuestions.isEmpty()) {
         Surface(
             shape = RoundedCornerShape(16.dp),
@@ -799,7 +875,7 @@ private fun ErrorsStatsTabContent(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                text = "Bu faylda hələ səhv cavab qeydə alınmayıb.",
+                text = s.statsEmptyErrors,
                 style = MaterialTheme.typography.bodyMedium,
                 color = vip.emerald,
                 modifier = Modifier.padding(16.dp),
@@ -822,7 +898,7 @@ private fun ErrorsStatsTabContent(
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
-                    Text("Səhvləri Məşq Et (${stats.weakCount} sual)")
+                    Text("${s.statsPracticeWeakButton} (${stats.weakCount} ${s.questionsCountUnit})")
                 }
             }
 
@@ -857,14 +933,14 @@ private fun ErrorsStatsTabContent(
                                         modifier = Modifier.size(16.dp),
                                     )
                                     Text(
-                                        text = "Sual #${q.questionNumber} • ${q.wrongCount}x səhv",
+                                        text = "${s.questionWord} #${q.questionNumber} • ${q.wrongCount}x ${s.wrongWord}",
                                         style = MaterialTheme.typography.labelLarge,
                                         color = vip.rose,
                                     )
                                 }
                                 if (q.averageTimeSeconds > 0L) {
                                     Text(
-                                        text = "Orta: ${q.averageTimeSeconds} san",
+                                        text = "$avgPrefix: ${q.averageTimeSeconds} ${s.secondsShort}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = vip.gold,
                                     )
@@ -876,7 +952,7 @@ private fun ErrorsStatsTabContent(
                                 color = vip.textPrimary,
                             )
                             Text(
-                                text = "Doğru cavab: ${q.correctText}",
+                                text = "${s.correctAnswerPrefix}: ${q.correctText}",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.SemiBold,
                                 color = vip.emerald,
@@ -896,6 +972,7 @@ private fun TimingsStatsTabContent(
     onToggleSort: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val itemsList = remember(stats.timedQuestions, sortBySlowest) {
         if (sortBySlowest) {
             stats.timedQuestions.sortedByDescending { it.averageTimeSeconds }
@@ -912,13 +989,44 @@ private fun TimingsStatsTabContent(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                text = "Hələ bu faylda cavablandırılmış sual vaxtı qeydə alınmayıb.",
+                text = s.statsEmptyTimings,
                 style = MaterialTheme.typography.bodyMedium,
                 color = vip.textSecondary,
                 modifier = Modifier.padding(16.dp),
             )
         }
     } else {
+        val sortChipLabel = when (s) {
+            EnTestBazaStrings -> if (sortBySlowest) "Slowest first" else "Question order"
+            RuTestBazaStrings -> if (sortBySlowest) "Сначала долгие" else "По порядку"
+            else -> if (sortBySlowest) "Ən yavaşdan" else "Sual sırası"
+        }
+        val headerLabel = when (s) {
+            EnTestBazaStrings -> "Timing across ${itemsList.size} questions"
+            RuTestBazaStrings -> "Время по ${itemsList.size} вопросам"
+            else -> "${itemsList.size} sual üzrə vaxt statistikası"
+        }
+        val avgWord = when (s) {
+            EnTestBazaStrings -> "Avg"
+            RuTestBazaStrings -> "Сред."
+            else -> "Orta"
+        }
+        val lastWord = when (s) {
+            EnTestBazaStrings -> "Last"
+            RuTestBazaStrings -> "Посл."
+            else -> "Son"
+        }
+        val attemptWord = when (s) {
+            EnTestBazaStrings -> "Attempts"
+            RuTestBazaStrings -> "Попыток"
+            else -> "Cəhd"
+        }
+        val errWord = when (s) {
+            EnTestBazaStrings -> "Wrong"
+            RuTestBazaStrings -> "Ошибок"
+            else -> "Səhv"
+        }
+
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -926,14 +1034,14 @@ private fun TimingsStatsTabContent(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "${itemsList.size} sual üzrə vaxt statistikası",
+                    text = headerLabel,
                     style = MaterialTheme.typography.labelMedium,
                     color = vip.textSecondary,
                 )
                 FilterChip(
                     selected = sortBySlowest,
                     onClick = onToggleSort,
-                    label = { Text(if (sortBySlowest) "Ən yavaşdan" else "Sual sırası") },
+                    label = { Text(sortChipLabel) },
                     modifier = Modifier.testTag("stats_timings_sort_chip"),
                 )
             }
@@ -959,12 +1067,12 @@ private fun TimingsStatsTabContent(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Sual #${q.questionNumber}",
+                                    text = "${s.questionWord} #${q.questionNumber}",
                                     style = MaterialTheme.typography.labelLarge,
                                     color = vip.gold,
                                 )
                                 Text(
-                                    text = "Orta: ${q.averageTimeSeconds} san • Son: ${q.lastTimeSeconds} san",
+                                    text = "$avgWord: ${q.averageTimeSeconds} ${s.secondsShort} • $lastWord: ${q.lastTimeSeconds} ${s.secondsShort}",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = vip.emerald,
                                 )
@@ -977,7 +1085,7 @@ private fun TimingsStatsTabContent(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                text = "Cəmi vaxt: ${QuizEngine.formatDurationHumanAz(q.totalTimeSeconds)} • Cəhd: ${q.attemptCount} • Səhv: ${q.wrongCount}",
+                                text = "${s.totalTimeSpentLabel}: ${formatDurationLocalized(q.totalTimeSeconds, s)} • $attemptWord: ${q.attemptCount} • $errWord: ${q.wrongCount}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = vip.textSecondary,
                             )
@@ -995,6 +1103,7 @@ private fun HistoryStatsTabContent(
     onShareRecord: (ExamAttemptHistoryItem) -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val dateFmt = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
 
     if (history.isEmpty()) {
@@ -1005,13 +1114,29 @@ private fun HistoryStatsTabContent(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(
-                text = "Hələ tamamlanmış imtahan və ya test sessiyası tarixçəsi yoxdur.",
+                text = s.statsEmptyHistory,
                 style = MaterialTheme.typography.bodyMedium,
                 color = vip.textSecondary,
                 modifier = Modifier.padding(16.dp),
             )
         }
     } else {
+        val examWord = when (s) {
+            EnTestBazaStrings -> "Exam"
+            RuTestBazaStrings -> "Экзамен"
+            else -> "İmtahan"
+        }
+        val practiceWord = when (s) {
+            EnTestBazaStrings -> "Practice"
+            RuTestBazaStrings -> "Тренировка"
+            else -> "Məşq"
+        }
+        val timedOutSuffix = when (s) {
+            EnTestBazaStrings -> " (Timed out)"
+            RuTestBazaStrings -> " (Время вышло)"
+            else -> " (Vaxt bitdi)"
+        }
+
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(bottom = 4.dp),
@@ -1044,7 +1169,7 @@ private fun HistoryStatsTabContent(
                                     modifier = Modifier.size(16.dp),
                                 )
                                 Text(
-                                    text = if (item.isTimedExam) "İmtahan ($pct%)" else "Məşq ($pct%)",
+                                    text = "${if (item.isTimedExam) examWord else practiceWord} ($pct%)",
                                     style = MaterialTheme.typography.titleSmall,
                                     color = vip.textPrimary,
                                 )
@@ -1055,13 +1180,13 @@ private fun HistoryStatsTabContent(
                                 )
                             }
                             Text(
-                                text = "Düzgün: ${item.correctCount} • Səhv: ${item.wrongCount} • Boş: ${item.unansweredCount}",
+                                text = "${item.correctCount} ${s.correctWord} • ${item.wrongCount} ${s.wrongWord} • ${item.unansweredCount} ${s.unansweredWord}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = vip.emerald,
                             )
                             Text(
-                                text = "Vaxt: ${QuizEngine.formatDurationHumanAz(item.totalElapsedSeconds)}" +
-                                    if (item.timedOut) " (Vaxt bitdi)" else "",
+                                text = "${s.timeSpentLabel}: ${formatDurationLocalized(item.totalElapsedSeconds, s)}" +
+                                    if (item.timedOut) timedOutSuffix else "",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = vip.gold,
                             )
@@ -1078,12 +1203,12 @@ private fun HistoryStatsTabContent(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Share,
-                                contentDescription = "Nəticəni paylaş",
+                                contentDescription = s.shareButton,
                                 tint = vip.gold,
                                 modifier = Modifier.size(16.dp),
                             )
                             Spacer(Modifier.size(4.dp))
-                            Text("Paylaş", color = vip.gold)
+                            Text(s.shareButton, color = vip.gold)
                         }
                     }
                 }
@@ -1092,16 +1217,33 @@ private fun HistoryStatsTabContent(
     }
 }
 
-private fun copyTextToClipboard(context: Context, text: String) {
-    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    cm.setPrimaryClip(ClipData.newPlainText("Testbaza Nəticə", text))
+private fun formatDurationLocalized(totalSeconds: Long, s: TestBazaStrings): String {
+    val safe = totalSeconds.coerceAtLeast(0L)
+    val hours = safe / 3600L
+    val mins = (safe % 3600L) / 60L
+    val secs = safe % 60L
+    val hourUnit = when (s) {
+        EnTestBazaStrings -> "hr"
+        RuTestBazaStrings -> "ч"
+        else -> "saat"
+    }
+    return when {
+        hours > 0L -> "$hours $hourUnit $mins ${s.minutesShort} $secs ${s.secondsShort}"
+        mins > 0L -> "$mins ${s.minutesShort} $secs ${s.secondsShort}"
+        else -> "$secs ${s.secondsShort}"
+    }
 }
 
-private fun shareTextViaIntent(context: Context, title: String, text: String) {
+private fun copyTextToClipboard(context: Context, text: String) {
+    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
+    cm.setPrimaryClip(ClipData.newPlainText("Testbaza", text))
+}
+
+private fun shareTextViaIntent(context: Context, title: String, text: String, chooserTitle: String) {
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, "Testbaza — ${title.ifBlank { "Nəticə" }}")
+        putExtra(Intent.EXTRA_SUBJECT, "Testbaza — ${title.ifBlank { chooserTitle }}")
         putExtra(Intent.EXTRA_TEXT, text)
     }
-    context.startActivity(Intent.createChooser(intent, "Nəticəni paylaş"))
+    context.startActivity(Intent.createChooser(intent, chooserTitle))
 }

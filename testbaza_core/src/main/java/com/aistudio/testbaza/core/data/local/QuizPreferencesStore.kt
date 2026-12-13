@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.aistudio.testbaza.core.domain.ExamConfig
+import com.aistudio.testbaza.core.domain.TestBazaLanguage
 import com.aistudio.testbaza.core.domain.TestBazaThemeMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -18,6 +19,7 @@ class QuizPreferencesStore(private val context: Context) {
 
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
         val ACTIVE_BANK_ID = longPreferencesKey("active_bank_id")
         val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
         val EXAM_QUESTION_COUNT = intPreferencesKey("exam_question_count")
@@ -27,6 +29,11 @@ class QuizPreferencesStore(private val context: Context) {
     val themeModeFlow: Flow<TestBazaThemeMode> = context.testBazaDataStore.data.map { prefs ->
         val raw = prefs[Keys.THEME_MODE]
         TestBazaThemeMode.entries.firstOrNull { it.name == raw } ?: TestBazaThemeMode.DARK
+    }
+
+    val languageFlow: Flow<TestBazaLanguage> = context.testBazaDataStore.data.map { prefs ->
+        val raw = prefs[Keys.APP_LANGUAGE]
+        TestBazaLanguage.entries.firstOrNull { it.name == raw } ?: TestBazaLanguage.AZ
     }
 
     val activeBankIdFlow: Flow<Long?> = context.testBazaDataStore.data.map { prefs ->
@@ -48,6 +55,10 @@ class QuizPreferencesStore(private val context: Context) {
 
     suspend fun setThemeMode(mode: TestBazaThemeMode) {
         context.testBazaDataStore.edit { it[Keys.THEME_MODE] = mode.name }
+    }
+
+    suspend fun setLanguage(language: TestBazaLanguage) {
+        context.testBazaDataStore.edit { it[Keys.APP_LANGUAGE] = language.name }
     }
 
     suspend fun setActiveBankId(bankId: Long) {

@@ -99,6 +99,8 @@ import com.aistudio.testbaza.core.domain.QuizEngine
 import com.aistudio.testbaza.core.domain.SessionQuestionItem
 import com.aistudio.testbaza.core.domain.ShareResultPayload
 import com.aistudio.testbaza.core.domain.StudyMode
+import com.aistudio.testbaza.core.domain.TestBazaLanguage
+import com.aistudio.testbaza.core.ui.theme.LocalTestBazaStrings
 import com.aistudio.testbaza.core.ui.theme.LocalVipColors
 
 @Composable
@@ -128,12 +130,14 @@ fun MainQuizScreen(
     onOpenPasteDialog: () -> Unit,
     onOpenFunQuiz: () -> Unit,
     onSelectImportRule: (AnswerRule) -> Unit,
+    onSelectLanguage: (TestBazaLanguage) -> Unit,
     onFinishExam: () -> Unit,
     onExitExam: () -> Unit,
     onOpenShareResult: (ShareResultPayload) -> Unit,
     bannerSlot: @Composable () -> Unit = {},
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     var showExitExamConfirm by remember { mutableStateOf(false) }
 
     BackHandler(enabled = uiState.isExamActive && !uiState.isSessionFinished) {
@@ -143,10 +147,8 @@ fun MainQuizScreen(
     if (showExitExamConfirm) {
         AlertDialog(
             onDismissRequest = { showExitExamConfirm = false },
-            title = { Text("İmtahandan çıxılsın?") },
-            text = {
-                Text("Aktiv imtahan yarımçıq dayandırılacaq və taymer sıfırlanacaq.")
-            },
+            title = { Text(s.examExitConfirmTitle) },
+            text = { Text(s.examExitConfirmBody) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -156,12 +158,12 @@ fun MainQuizScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = vip.rose),
                     modifier = Modifier.testTag("confirm_exit_exam_button"),
                 ) {
-                    Text("İmtahanı Dayandır")
+                    Text(s.examStopButton)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showExitExamConfirm = false }) {
-                    Text("Davam et")
+                    Text(s.continueButton)
                 }
             },
         )
@@ -252,7 +254,7 @@ fun MainQuizScreen(
                         ) {
                             CircularProgressIndicator(color = vip.gold)
                             Text(
-                                text = if (uiState.isImporting) "Fayl analiz edilir..." else "Testbazaya hazırlanır...",
+                                text = if (uiState.isImporting) s.loadingParsingFile else s.loadingPreparing,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = vip.textSecondary,
                             )
@@ -278,12 +280,14 @@ fun MainQuizScreen(
                         )
                     } else {
                         EmptyFilteredModeCard(
-                            title = "İmtahanda sual tapılmadı",
+                            title = s.emptyNoExamQuestions,
                             onBackToAll = onExitExam,
                         )
                     }
                 } else if (uiState.rawQuestions.isEmpty()) {
                     InitialImportHomeScreen(
+                        selectedLanguage = uiState.language,
+                        onSelectLanguage = onSelectLanguage,
                         selectedRule = uiState.importRule,
                         onSelectRule = onSelectImportRule,
                         onPickWord = onOpenWordPicker,
@@ -318,7 +322,7 @@ fun MainQuizScreen(
                                 )
                             } else {
                                 EmptyFilteredModeCard(
-                                    title = "Kart tapılmadı",
+                                    title = s.emptyNoCards,
                                     onBackToAll = onReturnToFullQuiz,
                                 )
                             }
@@ -349,7 +353,7 @@ fun MainQuizScreen(
 
                         else -> {
                             EmptyFilteredModeCard(
-                                title = "Bu bölmədə sual yoxdur",
+                                title = s.emptyNoQuestions,
                                 onBackToAll = onReturnToFullQuiz,
                             )
                         }
@@ -367,6 +371,7 @@ private fun VipTopHeader(
     onOpenTools: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val hasUnconfirmed = !uiState.isExamActive && uiState.totalCount > 0 && uiState.keyedCount < uiState.totalCount
 
     Surface(
@@ -399,7 +404,7 @@ private fun VipTopHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Verified,
-                        contentDescription = "TestBaza VIP",
+                        contentDescription = s.appTitle,
                         tint = vip.gold,
                         modifier = Modifier.size(22.dp),
                     )
@@ -408,9 +413,9 @@ private fun VipTopHeader(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (uiState.isExamActive) {
-                            uiState.activeExam.title.ifBlank { "Sınaq İmtahanı" }
+                            uiState.activeExam.title.ifBlank { s.examTitleFallback }
                         } else {
-                            uiState.activeBank?.title ?: "Testbaza"
+                            uiState.activeBank?.title ?: s.appTitle
                         },
                         style = MaterialTheme.typography.titleMedium,
                         color = vip.textPrimary,
@@ -420,13 +425,13 @@ private fun VipTopHeader(
                     Text(
                         text = when {
                             uiState.isExamActive -> {
-                                "${uiState.sessionItems.size} sual • ${uiState.activeExam.durationMinutes} dəq"
+                                "${uiState.sessionItems.size} ${s.questionsCountUnit} • ${uiState.activeExam.durationMinutes} ${s.minutesShort}"
                             }
                             uiState.totalCount > 0 -> {
-                                "${uiState.totalCount} sual • " +
-                                    if (uiState.isShuffled) "Qarışıq" else "Sıralı"
+                                "${uiState.totalCount} ${s.questionsCountUnit} • " +
+                                    if (uiState.isShuffled) s.shuffledLabel else s.orderedLabel
                             }
-                            else -> "Oflayn Test Bazası"
+                            else -> s.offlineTestBankSubtitle
                         },
                         style = MaterialTheme.typography.labelMedium,
                         color = vip.gold,
@@ -444,7 +449,7 @@ private fun VipTopHeader(
                 ) {
                     Icon(
                         imageVector = Icons.Default.GridView,
-                        contentDescription = "Suallar xəritəsi",
+                        contentDescription = s.headerGridCd,
                         tint = vip.textPrimary,
                     )
                 }
@@ -459,7 +464,7 @@ private fun VipTopHeader(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Tune,
-                            contentDescription = "Tənzimləmələr",
+                            contentDescription = s.headerSettingsCd,
                             tint = if (!uiState.isExamActive || uiState.isSessionFinished) vip.gold else vip.textSecondary.copy(alpha = 0.4f),
                         )
                     }
@@ -486,6 +491,7 @@ private fun ActiveExamHudBar(
     onRequestExitExam: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val exam = uiState.activeExam
     val remaining = exam.remainingSeconds
     val timerColor = when {
@@ -535,7 +541,7 @@ private fun ActiveExamHudBar(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Timer,
-                            contentDescription = "Qalan vaxt",
+                            contentDescription = s.examDurationLabel,
                             tint = timerColor,
                             modifier = Modifier.size(16.dp),
                         )
@@ -551,13 +557,13 @@ private fun ActiveExamHudBar(
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Sual ${uiState.currentIndex + 1}/$totalActive",
+                        text = "${s.questionWord} ${uiState.currentIndex + 1}/$totalActive",
                         style = MaterialTheme.typography.labelLarge,
                         color = vip.textPrimary,
                         maxLines = 1,
                     )
                     Text(
-                        text = "Bu sual: ${exam.currentQuestionElapsedSeconds} san",
+                        text = "${s.examThisQuestionLabel}: ${exam.currentQuestionElapsedSeconds} ${s.secondsShort}",
                         style = MaterialTheme.typography.labelSmall,
                         color = vip.gold,
                         maxLines = 1,
@@ -575,7 +581,7 @@ private fun ActiveExamHudBar(
                     border = BorderStroke(1.dp, vip.emeraldBorder),
                 ) {
                     Text(
-                        text = "Bitir",
+                        text = s.finishButton,
                         color = vip.emerald,
                         style = MaterialTheme.typography.labelMedium,
                     )
@@ -589,7 +595,7 @@ private fun ActiveExamHudBar(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ExitToApp,
-                        contentDescription = "İmtahandan çıx",
+                        contentDescription = s.examStopButton,
                         tint = vip.rose,
                     )
                 }
@@ -614,6 +620,7 @@ private fun StudyModePillBar(
     onSwitchMode: (StudyMode) -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = vip.surface,
@@ -630,12 +637,7 @@ private fun StudyModePillBar(
         ) {
             StudyMode.entries.forEach { mode ->
                 val selected = uiState.mode == mode
-                val label = when (mode) {
-                    StudyMode.QUIZ -> "Hamısı"
-                    StudyMode.FLASHCARD -> "Kartlar"
-                    StudyMode.EXAM -> "Seç (${uiState.examCount})"
-                    StudyMode.WEAK -> "Səhv (${uiState.weakCount})"
-                }
+                val label = s.studyModeLabel(mode, uiState.examCount, uiState.weakCount)
                 val icon = when (mode) {
                     StudyMode.QUIZ -> Icons.Default.Quiz
                     StudyMode.FLASHCARD -> Icons.Default.Layers
@@ -702,6 +704,7 @@ private fun TelemetryAndFilterRow(
     onToggleShuffle: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     var chunkMenuOpen by remember { mutableStateOf(false) }
 
     val activeIdx = if (uiState.mode == StudyMode.FLASHCARD) uiState.flashcardIndex else uiState.currentIndex
@@ -728,7 +731,7 @@ private fun TelemetryAndFilterRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = if (totalActive > 0) "Sual ${activeIdx + 1}/$totalActive" else "0/0",
+                    text = if (totalActive > 0) "${s.questionWord} ${activeIdx + 1}/$totalActive" else "0/0",
                     style = MaterialTheme.typography.labelSmall,
                     color = vip.gold,
                     fontWeight = FontWeight.Bold,
@@ -744,9 +747,11 @@ private fun TelemetryAndFilterRow(
                 Box {
                     val activeChunkLabel = uiState.chunkOptions
                         .firstOrNull { it.index == uiState.selectedChunkIndex }
-                        ?.label
-                        ?.substringBefore(" (")
-                        ?: "Bütün baza"
+                        ?.let { opt ->
+                            if (opt.index == null) s.allBankLabel
+                            else opt.label.substringBefore(" (")
+                        }
+                        ?: s.allBankLabel
 
                     Surface(
                         modifier = Modifier
@@ -778,8 +783,13 @@ private fun TelemetryAndFilterRow(
                         modifier = Modifier.heightIn(max = 360.dp),
                     ) {
                         uiState.chunkOptions.forEach { opt ->
+                            val itemText = if (opt.index == null && uiState.totalCount > 0) {
+                                "${s.allBankLabel} (1–${uiState.totalCount})"
+                            } else {
+                                opt.label
+                            }
                             DropdownMenuItem(
-                                text = { Text(opt.label) },
+                                text = { Text(itemText) },
                                 onClick = {
                                     chunkMenuOpen = false
                                     onSelectChunk(opt.index)
@@ -806,12 +816,12 @@ private fun TelemetryAndFilterRow(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Shuffle,
-                            contentDescription = "Qarışıq rejim",
+                            contentDescription = s.shuffledLabel,
                             tint = if (uiState.isShuffled) vip.emerald else vip.textSecondary,
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
-                            text = if (uiState.isShuffled) "Qarışıq" else "Sıralı",
+                            text = if (uiState.isShuffled) s.shuffledLabel else s.orderedLabel,
                             style = MaterialTheme.typography.labelMedium,
                             color = if (uiState.isShuffled) vip.emerald else vip.textSecondary,
                             maxLines = 1,
@@ -868,6 +878,7 @@ private fun QuizActiveBody(
     modifier: Modifier = Modifier,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val q = item.question
 
     Column(
@@ -903,7 +914,7 @@ private fun QuizActiveBody(
                             border = BorderStroke(1.dp, vip.goldBorder),
                         ) {
                             Text(
-                                text = "SUAL #${q.questionNumber}",
+                                text = "${s.questionLabelUpper} #${q.questionNumber}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = vip.gold,
                                 maxLines = 1,
@@ -914,9 +925,9 @@ private fun QuizActiveBody(
 
                         if (showStudyActions) {
                             val (mLabel, mBg, mColor) = when (q.masteryStatus) {
-                                QuestionMasteryStatus.NEW -> Triple("Yeni", vip.surfaceElevated, vip.textSecondary)
-                                QuestionMasteryStatus.MASTERED -> Triple("✓ Mənimsənilib", vip.emeraldSoft, vip.emerald)
-                                QuestionMasteryStatus.WEAK -> Triple("Təkrar (${q.wrongCount}x)", vip.roseSoft, vip.rose)
+                                QuestionMasteryStatus.NEW -> Triple(s.masteryNew, vip.surfaceElevated, vip.textSecondary)
+                                QuestionMasteryStatus.MASTERED -> Triple(s.masteryMastered, vip.emeraldSoft, vip.emerald)
+                                QuestionMasteryStatus.WEAK -> Triple("${s.masteryWeakPrefix} (${q.wrongCount}x)", vip.roseSoft, vip.rose)
                             }
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
@@ -956,12 +967,12 @@ private fun QuizActiveBody(
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.Edit,
-                                        contentDescription = "Sualı redaktə et",
+                                        contentDescription = s.editButtonLabel,
                                         tint = vip.gold,
                                         modifier = Modifier.size(15.dp),
                                     )
                                     Text(
-                                        text = "Redaktə",
+                                        text = s.editButtonLabel,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = vip.gold,
                                         maxLines = 1,
@@ -977,7 +988,7 @@ private fun QuizActiveBody(
                             ) {
                                 Icon(
                                     imageVector = if (q.isExam) Icons.Default.Star else Icons.Outlined.StarOutline,
-                                    contentDescription = if (q.isExam) "Seçilmişdən çıxar" else "Seçilmişə əlavə et",
+                                    contentDescription = if (q.isExam) s.starRemoveCd else s.starAddCd,
                                     tint = if (q.isExam) vip.gold else vip.textSecondary,
                                     modifier = Modifier.size(21.dp),
                                 )
@@ -1115,6 +1126,7 @@ private fun QuizBottomDock(
     onNext: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     Surface(
         color = vip.surface,
         border = BorderStroke(0.5.dp, vip.border),
@@ -1143,7 +1155,7 @@ private fun QuizBottomDock(
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Əvvəlki sual",
+                        contentDescription = s.prevButton,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -1160,13 +1172,13 @@ private fun QuizBottomDock(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Bolt,
-                        contentDescription = "50:50 jokeri",
+                        contentDescription = s.jokerLabel,
                         tint = vip.gold,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(Modifier.size(4.dp))
                     Text(
-                        text = "50:50",
+                        text = s.jokerLabel,
                         color = vip.gold,
                         maxLines = 1,
                         softWrap = false,
@@ -1185,7 +1197,7 @@ private fun QuizBottomDock(
                     ) {
                         Icon(
                             imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Mənimsədim",
+                            contentDescription = s.masteredCd,
                             tint = vip.emerald,
                             modifier = Modifier.size(18.dp),
                         )
@@ -1206,14 +1218,14 @@ private fun QuizBottomDock(
                     ),
                 ) {
                     Text(
-                        text = if (isLastQuestion) "Bitir" else "Növbəti",
+                        text = if (isLastQuestion) s.finishButton else s.nextButton,
                         maxLines = 1,
                         softWrap = false,
                     )
                     Spacer(Modifier.size(6.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                        contentDescription = if (isLastQuestion) "Testi bitir" else "Növbəti sual",
+                        contentDescription = if (isLastQuestion) s.finishButton else s.nextButton,
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -1233,6 +1245,7 @@ private fun SessionCompleteVipCard(
     onReturnAll: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val total = correctCount + incorrectCount
     val pct = if (total > 0) (correctCount * 100) / total else 0
 
@@ -1260,20 +1273,20 @@ private fun SessionCompleteVipCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = "Sessiya tamamlandı",
+                        contentDescription = s.sessionCompleted,
                         tint = vip.gold,
                         modifier = Modifier.size(34.dp),
                     )
                 }
 
                 Text(
-                    text = "Sessiya Tamamlandı",
+                    text = s.sessionCompleted,
                     style = MaterialTheme.typography.headlineSmall,
                     color = vip.textPrimary,
                 )
 
                 Text(
-                    text = "Dəqiqlik: $pct% ($correctCount düzgün • $incorrectCount səhv)",
+                    text = "${s.accuracyLabel}: $pct% ($correctCount ${s.correctWord} • $incorrectCount ${s.wrongWord})",
                     style = MaterialTheme.typography.bodyLarge,
                     color = vip.gold,
                     textAlign = TextAlign.Center,
@@ -1281,7 +1294,7 @@ private fun SessionCompleteVipCard(
 
                 if (elapsedSeconds > 0L) {
                     Text(
-                        text = "Sərf olunan vaxt: ${QuizEngine.formatDurationHumanAz(elapsedSeconds)}",
+                        text = "${s.timeSpentLabel}: ${QuizEngine.formatDurationHumanAz(elapsedSeconds)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = vip.textSecondary,
                         textAlign = TextAlign.Center,
@@ -1303,11 +1316,11 @@ private fun SessionCompleteVipCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Share,
-                            contentDescription = "Nəticəni paylaş",
+                            contentDescription = s.shareResult,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.size(8.dp))
-                        Text("Nəticəni Paylaş")
+                        Text(s.shareResult)
                     }
                 }
 
@@ -1322,7 +1335,7 @@ private fun SessionCompleteVipCard(
                             .heightIn(min = 50.dp),
                         shape = RoundedCornerShape(14.dp),
                     ) {
-                        Text("Bütün Baza")
+                        Text(s.allBankButton)
                     }
                     Button(
                         onClick = onRestart,
@@ -1338,11 +1351,11 @@ private fun SessionCompleteVipCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.RestartAlt,
-                            contentDescription = "Yenidən başla",
+                            contentDescription = s.restartButton,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.size(6.dp))
-                        Text("Yenidən")
+                        Text(s.restartButton)
                     }
                 }
             }
@@ -1360,6 +1373,7 @@ private fun ExamCompleteVipCard(
     modifier: Modifier = Modifier,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val exam = uiState.activeExam
     val summary = exam.evaluationSummary
     val total = summary?.totalQuestions ?: uiState.sessionItems.size
@@ -1395,21 +1409,21 @@ private fun ExamCompleteVipCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = "İmtahan tamamlandı",
+                        contentDescription = s.examCompleted,
                         tint = vip.gold,
                         modifier = Modifier.size(32.dp),
                     )
                 }
 
                 Text(
-                    text = if (exam.timedOut) "Vaxt Bitdi — İmtahan Yekunlaşdı" else "İmtahan Tamamlandı",
+                    text = if (exam.timedOut) s.examTimedOutTitle else s.examCompleted,
                     style = MaterialTheme.typography.headlineSmall,
                     color = vip.textPrimary,
                     textAlign = TextAlign.Center,
                 )
 
                 Text(
-                    text = "Nəticə: $pct%  ($correct düzgün • $wrong səhv • $unanswered boş)",
+                    text = "${s.examResultLabel}: $pct%  ($correct ${s.correctWord} • $wrong ${s.wrongWord} • $unanswered ${s.unansweredWord})",
                     style = MaterialTheme.typography.bodyLarge,
                     color = vip.emerald,
                     textAlign = TextAlign.Center,
@@ -1417,7 +1431,7 @@ private fun ExamCompleteVipCard(
                 )
 
                 Text(
-                    text = "Ümumi sərf olunan vaxt: ${QuizEngine.formatDurationHumanAz(exam.totalElapsedSeconds)}",
+                    text = "${s.totalTimeSpentLabel}: ${QuizEngine.formatDurationHumanAz(exam.totalElapsedSeconds)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = vip.gold,
                     textAlign = TextAlign.Center,
@@ -1439,11 +1453,11 @@ private fun ExamCompleteVipCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Share,
-                            contentDescription = "Nəticəni paylaş",
+                            contentDescription = s.shareResult,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.size(8.dp))
-                        Text("Nəticəni Paylaş")
+                        Text(s.shareResult)
                     }
                 }
             }
@@ -1461,18 +1475,14 @@ private fun ExamCompleteVipCard(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = if (summary.wrongDetails.isEmpty()) {
-                            "Səhv Edilən Suallar (0)"
-                        } else {
-                            "Səhv Edilən Suallar (${summary.wrongDetails.size})"
-                        },
+                        text = "${s.examWrongQuestionsTitle} (${summary.wrongDetails.size})",
                         style = MaterialTheme.typography.titleMedium,
                         color = if (summary.wrongDetails.isEmpty()) vip.emerald else vip.rose,
                     )
 
                     if (summary.wrongDetails.isEmpty()) {
                         Text(
-                            text = "Təbriklər! Heç bir sualda səhv etmədiniz.",
+                            text = s.examNoWrongCongrats,
                             style = MaterialTheme.typography.bodyMedium,
                             color = vip.textSecondary,
                         )
@@ -1489,18 +1499,18 @@ private fun ExamCompleteVipCard(
                                     verticalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     Text(
-                                        text = "Sual #${detail.questionNumber} (${QuizEngine.formatDurationHumanAz(detail.timeSpentSeconds)}): ${detail.questionText}",
+                                        text = "${s.questionWord} #${detail.questionNumber} (${QuizEngine.formatDurationHumanAz(detail.timeSpentSeconds)}): ${detail.questionText}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = FontWeight.SemiBold,
                                         color = vip.textPrimary,
                                     )
                                     Text(
-                                        text = "Sizin cavab: ${detail.selectedAnswer}",
+                                        text = "${s.yourAnswerPrefix}: ${detail.selectedAnswer}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = vip.rose,
                                     )
                                     Text(
-                                        text = "Doğru cavab: ${detail.correctAnswer}",
+                                        text = "${s.correctAnswerPrefix}: ${detail.correctAnswer}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = vip.emerald,
                                     )
@@ -1512,7 +1522,7 @@ private fun ExamCompleteVipCard(
                     if (summary.questionTimings.isNotEmpty()) {
                         HorizontalDivider(color = vip.border)
                         Text(
-                            text = "Hər Sual Üzrə Sərf Olunan Vaxt:",
+                            text = s.perQuestionTimeTitle,
                             style = MaterialTheme.typography.labelLarge,
                             color = vip.gold,
                         )
@@ -1537,7 +1547,7 @@ private fun ExamCompleteVipCard(
                                     border = BorderStroke(1.dp, chipFg.copy(alpha = 0.5f)),
                                 ) {
                                     Text(
-                                        text = "#${t.questionNumber} • ${t.timeSpentSeconds} san",
+                                        text = "#${t.questionNumber} • ${t.timeSpentSeconds} ${s.secondsShort}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = chipFg,
                                         modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
@@ -1562,7 +1572,7 @@ private fun ExamCompleteVipCard(
                     .testTag("exam_exit_home_button"),
                 shape = RoundedCornerShape(14.dp),
             ) {
-                Text("Əsas Səhifə")
+                Text(s.homePageButton)
             }
             Button(
                 onClick = onRestart,
@@ -1578,11 +1588,11 @@ private fun ExamCompleteVipCard(
             ) {
                 Icon(
                     imageVector = Icons.Default.RestartAlt,
-                    contentDescription = "Yenidən başla",
+                    contentDescription = s.restartButton,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.size(6.dp))
-                Text("Yenidən")
+                Text(s.restartButton)
             }
         }
     }
@@ -1591,6 +1601,8 @@ private fun ExamCompleteVipCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun InitialImportHomeScreen(
+    selectedLanguage: TestBazaLanguage,
+    onSelectLanguage: (TestBazaLanguage) -> Unit,
     selectedRule: AnswerRule,
     onSelectRule: (AnswerRule) -> Unit,
     onPickWord: () -> Unit,
@@ -1600,6 +1612,7 @@ private fun InitialImportHomeScreen(
     onOpenFunQuiz: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1607,6 +1620,21 @@ private fun InitialImportHomeScreen(
             .padding(top = 18.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            TestBazaLanguage.entries.forEach { lang ->
+                FilterChip(
+                    selected = selectedLanguage == lang,
+                    onClick = { onSelectLanguage(lang) },
+                    label = { Text(lang.nativeName) },
+                    modifier = Modifier.testTag("home_language_chip_${lang.code}"),
+                )
+            }
+        }
+
         Surface(
             shape = RoundedCornerShape(24.dp),
             color = vip.surface,
@@ -1627,19 +1655,19 @@ private fun InitialImportHomeScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.UploadFile,
-                        contentDescription = "Sual faylı yüklə",
+                        contentDescription = s.homeHeroTitle,
                         tint = vip.gold,
                         modifier = Modifier.size(30.dp),
                     )
                 }
                 Text(
-                    text = "Suallarınızı Yükləyin",
+                    text = s.homeHeroTitle,
                     style = MaterialTheme.typography.headlineSmall,
                     color = vip.textPrimary,
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = "Word (.docx) və ya PDF sənədinizi seçin — suallar avtomatik analiz olunub testə hazır vəziyyətə gətiriləcək.",
+                    text = s.homeHeroSubtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = vip.textSecondary,
                     textAlign = TextAlign.Center,
@@ -1676,18 +1704,18 @@ private fun InitialImportHomeScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Description,
-                            contentDescription = "Word faylı yüklə",
+                            contentDescription = s.wordCardTitle,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(22.dp),
                         )
                     }
                     Text(
-                        text = "Word (.docx)",
+                        text = s.wordCardTitle,
                         style = MaterialTheme.typography.titleMedium,
                         color = vip.textPrimary,
                     )
                     Text(
-                        text = "Word sənədindən sual əlavə et",
+                        text = s.wordCardSubtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = vip.textSecondary,
                     )
@@ -1719,18 +1747,18 @@ private fun InitialImportHomeScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.PictureAsPdf,
-                            contentDescription = "PDF faylı yüklə",
+                            contentDescription = s.pdfCardTitle,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(22.dp),
                         )
                     }
                     Text(
-                        text = "PDF (.pdf)",
+                        text = s.pdfCardTitle,
                         style = MaterialTheme.typography.titleMedium,
                         color = vip.textPrimary,
                     )
                     Text(
-                        text = "Mətn əsaslı PDF faylını seç",
+                        text = s.pdfCardSubtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = vip.textSecondary,
                     )
@@ -1753,12 +1781,12 @@ private fun InitialImportHomeScreen(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.TextSnippet,
-                    contentDescription = "TXT faylı",
+                    contentDescription = s.txtFileButton,
                     tint = vip.textPrimary,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.size(6.dp))
-                Text("TXT Fayl", maxLines = 1, softWrap = false)
+                Text(s.txtFileButton, maxLines = 1, softWrap = false)
             }
 
             OutlinedButton(
@@ -1772,12 +1800,12 @@ private fun InitialImportHomeScreen(
             ) {
                 Icon(
                     imageVector = Icons.Default.ContentPaste,
-                    contentDescription = "Mətn yapışdır",
+                    contentDescription = s.pasteTextButton,
                     tint = vip.gold,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.size(6.dp))
-                Text("Mətn Yapışdır", maxLines = 1, softWrap = false)
+                Text(s.pasteTextButton, maxLines = 1, softWrap = false)
             }
         }
 
@@ -1807,27 +1835,27 @@ private fun InitialImportHomeScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.EmojiEvents,
-                        contentDescription = "Suallarla Əylən",
+                        contentDescription = s.funQuizTitle,
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(24.dp),
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Suallarla Əylən",
+                        text = s.funQuizTitle,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = vip.gold,
                     )
                     Text(
-                        text = "1000 maraqlı və əyləncəli sual • Coğrafiya, Elm, Məntiq, Kino və s.",
+                        text = s.funQuizSubtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = vip.textSecondary,
                     )
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Suallarla Əylən bölməsini aç",
+                    contentDescription = s.funQuizTitle,
                     tint = vip.gold,
                     modifier = Modifier.size(20.dp),
                 )
@@ -1845,7 +1873,7 @@ private fun InitialImportHomeScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "Doğru cavabı tanıma qaydası:",
+                    text = s.recognitionRuleTitle,
                     style = MaterialTheme.typography.labelLarge,
                     color = vip.gold,
                 )
@@ -1857,13 +1885,13 @@ private fun InitialImportHomeScreen(
                         FilterChip(
                             selected = selectedRule == rule,
                             onClick = { onSelectRule(rule) },
-                            label = { Text(rule.label) },
+                            label = { Text(s.ruleLabel(rule)) },
                             modifier = Modifier.testTag("home_rule_chip_${rule.name.lowercase()}"),
                         )
                     }
                 }
                 Text(
-                    text = "Format nümunəsi:  1. Sual mətni?   A) Variant 1   B) Variant 2 ...\nSənədin sonunda cavab açarı (1. A  2. B...) varsa avtomatik oxunur.",
+                    text = s.formatSampleText,
                     style = MaterialTheme.typography.bodySmall,
                     color = vip.textSecondary,
                 )
@@ -1878,6 +1906,7 @@ private fun EmptyFilteredModeCard(
     onBackToAll: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -1904,7 +1933,7 @@ private fun EmptyFilteredModeCard(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = vip.emerald),
                 ) {
-                    Text("Bütün Suallara Qayıt")
+                    Text(s.backToAllQuestions)
                 }
             }
         }

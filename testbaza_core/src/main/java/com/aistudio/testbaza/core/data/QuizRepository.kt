@@ -1,6 +1,7 @@
 package com.aistudio.testbaza.core.data
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import com.aistudio.testbaza.core.data.local.ExamAttemptHistoryEntity
@@ -93,96 +94,196 @@ class QuizRepository(
         rule: AnswerRule,
     ): Result<Long> = withContext(Dispatchers.IO) {
         runCatching {
-            val fileName = resolveDisplayName(uri) ?: "Yeni Test Bazası"
+            tryTakePersistableUriPermission(uri)
             val mimeType = context.contentResolver.getType(uri)?.lowercase().orEmpty()
-            val lower = fileName.lowercase()
-            val cleanTitle = fileName
-                .replace(Regex("""\.(docx|pdf|doc|txt)$""", RegexOption.IGNORE_CASE), "")
-                .trim()
-                .ifEmpty { "Yeni Test Bazası" }
-
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: throw IllegalStateException("Fayl oxuna bilmədi. Zəhmət olmasa yenidən seçin.")
-            if (bytes.size < 4) {
-                throw IllegalArgumentException("Seçilən fayl boşdur.")
-            }
-
-            val isPdf = bytes.size >= 4 &&
-                bytes[0] == 0x25.toByte() &&
-                bytes[1] == 0x50.toByte() &&
-                bytes[2] == 0x44.toByte() &&
-                bytes[3] == 0x46.toByte()
-
-            val isZip = bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()
-
-            // Legacy binary OLE2 (.doc) signature: D0 CF 11 E0
-            val isLegacyBinaryDoc = bytes.size >= 4 &&
-                bytes[0] == 0xD0.toByte() &&
-                bytes[1] == 0xCF.toByte() &&
-                bytes[2] == 0x11.toByte() &&
-                bytes[3] == 0xE0.toByte()
-
-            if (isLegacyBinaryDoc || (lower.endsWith(".doc") && !lower.endsWith(".docx") && !isZip)) {
-                throw IllegalArgumentException(
-                    "Bu fayl köhnə .doc formatındadır. Word-də .docx və ya .pdf kimi saxlayın, yaxud mətni kopyalayıb 'Mətn Yapışdır' hissəsinə atın."
-                )
-            }
-
-            val isDocx = isZip ||
-                lower.endsWith(".docx") ||
-                mimeType.contains("wordprocessingml")
-
-            val isTxt = lower.endsWith(".txt") ||
-                mimeType.startsWith("text/") ||
-                (!isPdf && !isZip && looksLikePlainText(bytes))
-
-            val parsed: ParsedQuizResult
-            val imagePathByIndex: Map<Int, String>
-
-            if (isPdf || (lower.endsWith(".pdf") && !isZip)) {
-                if (!isPdf) {
-                    throw IllegalArgumentException("Seçilən fayl düzgün PDF formatında deyil.")
-                }
-                parsed = bytes.inputStream().use {
-                    QuizDocumentParser.extractAndParsePdf(context, it, cleanTitle, rule)
-                }.getOrThrow()
-                val bankKey = "b_${System.currentTimeMillis()}"
-                imagePathByIndex = PdfVisualRenderer.renderRegionsToFiles(
-                    context = context,
-                    pdfBytes = bytes,
-                    bankKey = bankKey,
-                    questions = parsed.questions,
-                )
-            } else {
-                val lines = when {
-                    isDocx -> {
-                        if (!isZip) {
-                            throw IllegalArgumentException("Seçilən Word (.docx) faylı zədələnib və ya dəstəklənməyən formatdadır.")
-                        }
-                        val extracted = bytes.inputStream().use { QuizDocumentParser.extractDocxLines(it) }
-                        if (extracted.isEmpty()) {
-                            throw IllegalArgumentException(
-                                "Word (.docx) faylından mətn oxuna bilmədi. Faylın içi cədvəl/şəkil deyilsə mətni kopyalayıb 'Mətn Yapışdır' bölməsinə əlavə edin."
-                            )
-                        }
-                        extracted
-                    }
-                    isTxt -> bytes.inputStream().use { QuizDocumentParser.extractTxtLines(it) }
-                    else -> throw IllegalArgumentException(
-                        "Dəstəklənməyən fayl formatı. Zəhmət olmasa .docx (Word), .pdf və ya .txt faylı seçin."
-                    )
-                }
-                parsed = QuizDocumentParser.parseStructuredLines(lines, cleanTitle, rule).getOrThrow()
-                imagePathByIndex = emptyMap()
-            }
+            val (parsed, imagePathByIndex) = parseUriToResult(uri, rule, mimeType)
 
             try {
-                saveParsedBank(parsed, imagePathByIndex)
+                saveParsedBank(
+                    parsed = parsed,
+                    imagePathByIndex = imagePathByIndex,
+                    sourceUri = uri.toString(),
+                    sourceMimeType = mimeType.ifBlank { null },
+                )
             } catch (t: Throwable) {
                 PdfVisualRenderer.deleteImageFiles(imagePathByIndex.values)
                 throw t
             }
         }
+    }
+
+    suspend fun reimportBankFromSourceUri(
+        bankId: Long,
+        rule: AnswerRule,
+    ): Result<Int> = withContext(Dispatchers.IO) {
+        runCatching {
+            val bank = dao.getBankById(bankId)
+                ?: throw IllegalStateException("Test bazası tapılmadı.")
+            val rawUri = bank.sourceUri
+                ?: throw IllegalStateException("Bu test bazasına bağlı orijinal fayl yoxdur.")
+            val uri = Uri.parse(rawUri)
+            val mimeType = bank.sourceMimeType ?: context.contentResolver.getType(uri)?.lowercase().orEmpty()
+            val (parsed, imagePathByIndex) = parseUriToResult(uri, rule, mimeType)
+
+            val oldPaths = dao.getImagePathsForBank(bankId)
+            val entities = parsed.questions.mapIndexed { idx, q ->
+                QuizQuestionEntity(
+                    bankId = bankId,
+                    questionNumber = q.questionNumber,
+                    category = q.category,
+                    isExam = q.isExam,
+                    questionText = q.questionText,
+                    allOptions = q.allOptions,
+                    correctText = q.correctText,
+                    hasConfirmedKey = q.hasConfirmedKey,
+                    imagePath = imagePathByIndex[idx],
+                )
+            }
+            try {
+                dao.replaceQuestionsForBank(bankId, entities)
+                PdfVisualRenderer.deleteImageFiles(oldPaths)
+                entities.size
+            } catch (t: Throwable) {
+                PdfVisualRenderer.deleteImageFiles(imagePathByIndex.values)
+                throw t
+            }
+        }
+    }
+
+    suspend fun replaceBankQuestionsFromRawText(
+        bankId: Long,
+        bankTitle: String,
+        rawText: String,
+        rule: AnswerRule = AnswerRule.MARKER,
+    ): Result<Int> = withContext(Dispatchers.IO) {
+        runCatching {
+            val parsed = QuizDocumentParser.parseRawText(
+                rawText = rawText,
+                title = bankTitle.ifBlank { "Testbaza" },
+                rule = rule,
+            ).getOrThrow()
+            val oldPaths = dao.getImagePathsForBank(bankId)
+            val entities = parsed.questions.map { q ->
+                QuizQuestionEntity(
+                    bankId = bankId,
+                    questionNumber = q.questionNumber,
+                    category = q.category,
+                    isExam = q.isExam,
+                    questionText = q.questionText,
+                    allOptions = q.allOptions,
+                    correctText = q.correctText,
+                    hasConfirmedKey = q.hasConfirmedKey,
+                    imagePath = null,
+                )
+            }
+            dao.replaceQuestionsForBank(bankId, entities)
+            PdfVisualRenderer.deleteImageFiles(oldPaths)
+            entities.size
+        }
+    }
+
+    private fun tryTakePersistableUriPermission(uri: Uri) {
+        val rwFlags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        val rwGranted = runCatching {
+            context.contentResolver.takePersistableUriPermission(uri, rwFlags)
+        }.isSuccess
+        if (!rwGranted) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+        }
+    }
+
+    private fun parseUriToResult(
+        uri: Uri,
+        rule: AnswerRule,
+        mimeType: String,
+    ): Pair<ParsedQuizResult, Map<Int, String>> {
+        val fileName = resolveDisplayName(uri) ?: "Yeni Test Bazası"
+        val lower = fileName.lowercase()
+        val cleanTitle = fileName
+            .replace(Regex("""\.(docx|pdf|doc|txt)$""", RegexOption.IGNORE_CASE), "")
+            .trim()
+            .ifEmpty { "Yeni Test Bazası" }
+
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+            ?: throw IllegalStateException("Fayl oxuna bilmədi. Zəhmət olmasa yenidən seçin.")
+        if (bytes.size < 4) {
+            throw IllegalArgumentException("Seçilən fayl boşdur.")
+        }
+
+        val isPdf = bytes.size >= 4 &&
+            bytes[0] == 0x25.toByte() &&
+            bytes[1] == 0x50.toByte() &&
+            bytes[2] == 0x44.toByte() &&
+            bytes[3] == 0x46.toByte()
+
+        val isZip = bytes[0] == 0x50.toByte() && bytes[1] == 0x4B.toByte()
+
+        // Legacy binary OLE2 (.doc) signature: D0 CF 11 E0
+        val isLegacyBinaryDoc = bytes.size >= 4 &&
+            bytes[0] == 0xD0.toByte() &&
+            bytes[1] == 0xCF.toByte() &&
+            bytes[2] == 0x11.toByte() &&
+            bytes[3] == 0xE0.toByte()
+
+        if (isLegacyBinaryDoc || (lower.endsWith(".doc") && !lower.endsWith(".docx") && !isZip)) {
+            throw IllegalArgumentException(
+                "Bu fayl köhnə .doc formatındadır. Word-də .docx və ya .pdf kimi saxlayın, yaxud mətni kopyalayıb 'Mətn Yapışdır' hissəsinə atın."
+            )
+        }
+
+        val isDocx = isZip ||
+            lower.endsWith(".docx") ||
+            mimeType.contains("wordprocessingml")
+
+        val isTxt = lower.endsWith(".txt") ||
+            mimeType.startsWith("text/") ||
+            (!isPdf && !isZip && looksLikePlainText(bytes))
+
+        val parsed: ParsedQuizResult
+        val imagePathByIndex: Map<Int, String>
+
+        if (isPdf || (lower.endsWith(".pdf") && !isZip)) {
+            if (!isPdf) {
+                throw IllegalArgumentException("Seçilən fayl düzgün PDF formatında deyil.")
+            }
+            parsed = bytes.inputStream().use {
+                QuizDocumentParser.extractAndParsePdf(context, it, cleanTitle, rule)
+            }.getOrThrow()
+            val bankKey = "b_${System.currentTimeMillis()}"
+            imagePathByIndex = PdfVisualRenderer.renderRegionsToFiles(
+                context = context,
+                pdfBytes = bytes,
+                bankKey = bankKey,
+                questions = parsed.questions,
+            )
+        } else {
+            val lines = when {
+                isDocx -> {
+                    if (!isZip) {
+                        throw IllegalArgumentException("Seçilən Word (.docx) faylı zədələnib və ya dəstəklənməyən formatdadır.")
+                    }
+                    val extracted = bytes.inputStream().use { QuizDocumentParser.extractDocxLines(it) }
+                    if (extracted.isEmpty()) {
+                        throw IllegalArgumentException(
+                            "Word (.docx) faylından mətn oxuna bilmədi. Faylın içi cədvəl/şəkil deyilsə mətni kopyalayıb 'Mətn Yapışdır' bölməsinə əlavə edin."
+                        )
+                    }
+                    extracted
+                }
+                isTxt -> bytes.inputStream().use { QuizDocumentParser.extractTxtLines(it) }
+                else -> throw IllegalArgumentException(
+                    "Dəstəklənməyən fayl formatı. Zəhmət olmasa .docx (Word), .pdf və ya .txt faylı seçin."
+                )
+            }
+            parsed = QuizDocumentParser.parseStructuredLines(lines, cleanTitle, rule).getOrThrow()
+            imagePathByIndex = emptyMap()
+        }
+        return parsed to imagePathByIndex
     }
 
     suspend fun importRawText(
@@ -203,6 +304,8 @@ class QuizRepository(
     private suspend fun saveParsedBank(
         parsed: ParsedQuizResult,
         imagePathByIndex: Map<Int, String> = emptyMap(),
+        sourceUri: String? = null,
+        sourceMimeType: String? = null,
     ): Long {
         val entities = parsed.questions.mapIndexed { idx, q ->
             QuizQuestionEntity(
@@ -222,6 +325,8 @@ class QuizRepository(
                 title = parsed.title,
                 createdAtEpochMs = System.currentTimeMillis(),
                 isDefault = false,
+                sourceUri = sourceUri,
+                sourceMimeType = sourceMimeType,
             ),
             questions = entities,
         )

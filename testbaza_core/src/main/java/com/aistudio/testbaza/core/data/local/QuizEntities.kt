@@ -21,6 +21,8 @@ data class QuizBankEntity(
     val title: String,
     val createdAtEpochMs: Long,
     val isDefault: Boolean = false,
+    val sourceUri: String? = null,
+    val sourceMimeType: String? = null,
 )
 
 @Entity(
@@ -92,6 +94,8 @@ data class QuizBankWithCount(
     val title: String,
     val createdAtEpochMs: Long,
     val isDefault: Boolean,
+    val sourceUri: String? = null,
+    val sourceMimeType: String? = null,
     val questionCount: Int,
 )
 
@@ -101,6 +105,8 @@ fun QuizBankWithCount.toDomain(): QuizBank = QuizBank(
     createdAtEpochMs = createdAtEpochMs,
     isDefault = isDefault,
     questionCount = questionCount,
+    sourceUri = sourceUri,
+    sourceMimeType = sourceMimeType,
 )
 
 fun QuizQuestionEntity.toDomain(): QuizQuestion = QuizQuestion(

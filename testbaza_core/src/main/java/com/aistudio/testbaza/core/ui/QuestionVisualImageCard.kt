@@ -48,7 +48,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.aistudio.testbaza.core.ui.theme.EnTestBazaStrings
+import com.aistudio.testbaza.core.ui.theme.LocalTestBazaStrings
 import com.aistudio.testbaza.core.ui.theme.LocalVipColors
+import com.aistudio.testbaza.core.ui.theme.RuTestBazaStrings
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -62,6 +65,27 @@ fun QuestionVisualImageCard(
     if (imagePath.isNullOrBlank()) return
 
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
+    val zoomLabel = when (s) {
+        EnTestBazaStrings -> "Zoom"
+        RuTestBazaStrings -> "Увеличить"
+        else -> "Böyüt"
+    }
+    val pinchLabel = when (s) {
+        EnTestBazaStrings -> "Pinch with two fingers to zoom"
+        RuTestBazaStrings -> "Масштабируйте двумя пальцами"
+        else -> "İki barmaqla yaxınlaşdırın"
+    }
+    val imageDesc = when (s) {
+        EnTestBazaStrings -> "Question diagram or image"
+        RuTestBazaStrings -> "Изображение или диаграмма к вопросу"
+        else -> "Sualın şəkil və ya diaqram təsviri"
+    }
+    val zoomedImageDesc = when (s) {
+        EnTestBazaStrings -> "Zoomed question image"
+        RuTestBazaStrings -> "Увеличенное изображение вопроса"
+        else -> "Böyüdülmüş sual təsviri"
+    }
     val bitmap by produceState<Bitmap?>(initialValue = null, key1 = imagePath) {
         value = withContext(Dispatchers.IO) {
             runCatching {
@@ -92,7 +116,7 @@ fun QuestionVisualImageCard(
         ) {
             Image(
                 bitmap = loadedBitmap.asImageBitmap(),
-                contentDescription = "Sualın şəkil və ya diaqram təsviri",
+                contentDescription = imageDesc,
                 contentScale = ContentScale.Fit,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -114,12 +138,12 @@ fun QuestionVisualImageCard(
                 ) {
                     Icon(
                         imageVector = Icons.Default.ZoomIn,
-                        contentDescription = "Böyüt",
+                        contentDescription = zoomLabel,
                         tint = vip.gold,
                         modifier = Modifier.size(14.dp),
                     )
                     Text(
-                        text = "Böyüt",
+                        text = zoomLabel,
                         style = MaterialTheme.typography.labelSmall,
                         color = vip.textPrimary,
                     )
@@ -180,7 +204,7 @@ fun QuestionVisualImageCard(
                     ) {
                         Image(
                             bitmap = loadedBitmap.asImageBitmap(),
-                            contentDescription = "Böyüdülmüş sual təsviri",
+                            contentDescription = zoomedImageDesc,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -198,7 +222,7 @@ fun QuestionVisualImageCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "İki barmaqla yaxınlaşdırın",
+                        text = pinchLabel,
                         style = MaterialTheme.typography.labelLarge,
                         color = vip.textSecondary,
                     )
@@ -215,7 +239,7 @@ fun QuestionVisualImageCard(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Bağla",
+                                contentDescription = s.closeCd,
                                 tint = vip.textPrimary,
                             )
                         }

@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aistudio.testbaza.core.domain.QuizQuestion
 import com.aistudio.testbaza.core.domain.ShareResultPayload
+import com.aistudio.testbaza.core.ui.theme.LocalTestBazaStrings
 import com.aistudio.testbaza.core.ui.theme.TestBazaTheme
 
 @Composable
@@ -36,7 +37,9 @@ fun TestBazaRoot(
 
     var showToolsSheet by remember { mutableStateOf(false) }
     var showKeyEditor by remember { mutableStateOf(false) }
+    var editChoiceQuestion by remember { mutableStateOf<QuizQuestion?>(null) }
     var editingQuestion by remember { mutableStateOf<QuizQuestion?>(null) }
+    var documentEditingQuestion by remember { mutableStateOf<QuizQuestion?>(null) }
     var showGridDialog by remember { mutableStateOf(false) }
     var showPasteDialog by remember { mutableStateOf(false) }
     var showStatisticsDialog by remember { mutableStateOf(false) }
@@ -89,7 +92,12 @@ fun TestBazaRoot(
         )
     }
 
-    TestBazaTheme(themeMode = uiState.themeMode) {
+    TestBazaTheme(
+        themeMode = uiState.themeMode,
+        language = uiState.language,
+    ) {
+        val strings = LocalTestBazaStrings.current
+
         MainQuizScreen(
             uiState = uiState,
             snackbarHostState = snackbarHostState,
@@ -108,7 +116,7 @@ fun TestBazaRoot(
             onPrevFlashcard = viewModel::prevFlashcard,
             onNextFlashcard = viewModel::nextFlashcard,
             onOpenSingleKeyDialog = {
-                editingQuestion = uiState.currentSessionItem?.question
+                editChoiceQuestion = uiState.currentSessionItem?.question
             },
             onOpenGridDialog = { showGridDialog = true },
             onOpenToolsSheet = { showToolsSheet = true },
@@ -118,6 +126,7 @@ fun TestBazaRoot(
             onOpenPasteDialog = { showPasteDialog = true },
             onOpenFunQuiz = viewModel::openFunQuizBank,
             onSelectImportRule = viewModel::setImportRule,
+            onSelectLanguage = viewModel::setLanguage,
             onFinishExam = { viewModel.finishActiveExam(timedOut = false) },
             onExitExam = viewModel::exitExamMode,
             onOpenShareResult = { payload -> shareResultPayload = payload },
@@ -127,6 +136,7 @@ fun TestBazaRoot(
         if (showToolsSheet) {
             ToolsBottomSheet(
                 uiState = uiState,
+                onSelectLanguage = viewModel::setLanguage,
                 onSelectRule = viewModel::setImportRule,
                 onPickFile = launchDocumentPicker,
                 onOpenPasteDialog = { showPasteDialog = true },
@@ -171,7 +181,7 @@ fun TestBazaRoot(
             ShareResultDialog(
                 payload = payload,
                 onCopySuccess = {
-                    viewModel.showStatus("Nəticə panoya kopyalandı.", isError = false)
+                    viewModel.showStatus(strings.resultCopiedMessage, isError = false)
                 },
                 onDismiss = { shareResultPayload = null },
             )
@@ -185,11 +195,21 @@ fun TestBazaRoot(
                     viewModel.updateSingleAnswerKey(q, opt, reshuffleNow = false)
                 },
                 onEditQuestionClick = { q ->
-                    editingQuestion = q
+                    editChoiceQuestion = q
                 },
                 onSelectAllFirst = viewModel::selectAllFirstOptions,
                 onStartShuffledQuiz = viewModel::startQuizFromKeyEditor,
                 onDismiss = { showKeyEditor = false },
+            )
+        }
+
+        val targetChoiceQuestion = editChoiceQuestion
+        if (targetChoiceQuestion != null && !uiState.isExamActive) {
+            EditModeChoiceDialog(
+                question = targetChoiceQuestion,
+                onEditInApp = { editingQuestion = targetChoiceQuestion },
+                onEditInDocument = { documentEditingQuestion = targetChoiceQuestion },
+                onDismiss = { editChoiceQuestion = null },
             )
         }
 
@@ -210,6 +230,24 @@ fun TestBazaRoot(
                     viewModel.deleteSingleQuestion(targetEditQuestion)
                 },
                 onDismiss = { editingQuestion = null },
+            )
+        }
+
+        val targetDocEditQuestion = documentEditingQuestion
+        if (targetDocEditQuestion != null && !uiState.isExamActive) {
+            DocumentSectionEditorDialog(
+                question = targetDocEditQuestion,
+                allQuestions = uiState.rawQuestions,
+                activeBank = uiState.activeBank,
+                onApplySectionEdit = { edited ->
+                    viewModel.applyDocumentSectionEdit(targetDocEditQuestion, edited)
+                },
+                onApplyFullDocumentEdit = { editedFull ->
+                    viewModel.applyFullDocumentEdit(editedFull)
+                },
+                onReloadFromSourceFile = viewModel::reloadActiveBankFromSourceFile,
+                onShowError = { msg -> viewModel.showStatus(msg, isError = true) },
+                onDismiss = { documentEditingQuestion = null },
             )
         }
 

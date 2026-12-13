@@ -63,6 +63,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.aistudio.testbaza.core.domain.QuizEngine
 import com.aistudio.testbaza.core.domain.QuizQuestion
+import com.aistudio.testbaza.core.ui.theme.LocalTestBazaStrings
 import com.aistudio.testbaza.core.ui.theme.LocalVipColors
 
 @Composable
@@ -76,6 +77,7 @@ fun KeyEditorModalDialog(
     onDismiss: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     var searchQuery by remember { mutableStateOf("") }
 
     val filtered = remember(questions, searchQuery) {
@@ -113,12 +115,12 @@ fun KeyEditorModalDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Cavab Seçimi və Redaktə ($keyedCount/${questions.size})",
+                            text = "${s.keyEditorTitlePrefix} ($keyedCount/${questions.size})",
                             style = MaterialTheme.typography.titleLarge,
                             color = vip.textPrimary,
                         )
                         Text(
-                            text = "Doğru cavabı seçin və ya qələm işarəsi ilə sualı redaktə edin",
+                            text = s.keyEditorSubtitle,
                             style = MaterialTheme.typography.bodyMedium,
                             color = vip.textSecondary,
                         )
@@ -131,7 +133,7 @@ fun KeyEditorModalDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = "Bağla",
+                            contentDescription = s.closeCd,
                             tint = vip.textSecondary,
                         )
                     }
@@ -140,11 +142,11 @@ fun KeyEditorModalDialog(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Sual nömrəsi və ya söz axtar...") },
+                    placeholder = { Text(s.searchQuestionsHint) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Search,
-                            contentDescription = "Axtar",
+                            contentDescription = s.searchQuestionsHint,
                         )
                     },
                     singleLine = true,
@@ -174,13 +176,13 @@ fun KeyEditorModalDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.DoneAll,
-                            contentDescription = "Hamısında 1-ci variant",
+                            contentDescription = s.allFirstButton,
                             tint = vip.gold,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.size(6.dp))
                         Text(
-                            text = "Hamısı 1-ci",
+                            text = s.allFirstButton,
                             color = vip.gold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -204,11 +206,11 @@ fun KeyEditorModalDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Shuffle,
-                            contentDescription = "Testə keç və qarışdır",
+                            contentDescription = s.startShuffledQuizButton,
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(Modifier.size(6.dp))
-                        Text("Testə Keç (Qarışdır)")
+                        Text(s.startShuffledQuizButton)
                     }
                 }
 
@@ -239,6 +241,7 @@ private fun KeyEditorQuestionCard(
     onEditClick: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = vip.surface,
@@ -278,7 +281,7 @@ private fun KeyEditorQuestionCard(
                         ),
                     ) {
                         Text(
-                            text = if (question.hasConfirmedKey) "✓ Seçilib" else "Seçilməyib",
+                            text = if (question.hasConfirmedKey) s.selectedBadge else s.notSelectedBadge,
                             style = MaterialTheme.typography.labelSmall,
                             color = if (question.hasConfirmedKey) vip.emerald else vip.textSecondary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -292,7 +295,7 @@ private fun KeyEditorQuestionCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Edit,
-                            contentDescription = "Sualı redaktə et",
+                            contentDescription = s.editButtonLabel,
                             tint = vip.gold,
                             modifier = Modifier.size(18.dp),
                         )
@@ -371,6 +374,7 @@ fun EditQuestionDialog(
     onDismiss: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     var questionText by remember(question.rowId) { mutableStateOf(question.questionText) }
     val optionsState = remember(question.rowId) {
         val initial = question.allOptions.ifEmpty { listOf("", "") }.toMutableList()
@@ -389,10 +393,8 @@ fun EditQuestionDialog(
     if (showDeleteConfirm) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
-            title = { Text("Sual #${question.questionNumber} silinsin?") },
-            text = {
-                Text("Bu sual aktiv test bazasından həmişəlik silinəcək.")
-            },
+            title = { Text("${s.questionWord} #${question.questionNumber} ${s.deleteQuestionConfirmTitle}") },
+            text = { Text(s.deleteQuestionConfirmBody) },
             confirmButton = {
                 Button(
                     onClick = {
@@ -403,12 +405,12 @@ fun EditQuestionDialog(
                     colors = ButtonDefaults.buttonColors(containerColor = vip.rose),
                     modifier = Modifier.testTag("edit_confirm_delete_question_button"),
                 ) {
-                    Text("Sil")
+                    Text(s.deleteAction)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text("Ləğv et")
+                    Text(s.cancelAction)
                 }
             },
         )
@@ -446,12 +448,12 @@ fun EditQuestionDialog(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Sual #${question.questionNumber} — Redaktə",
+                                text = "${s.questionWord} #${question.questionNumber} — ${s.editDialogTitleSuffix}",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = vip.gold,
                             )
                             Text(
-                                text = "Mətni, variantları və doğru cavabı düzəldin",
+                                text = s.editDialogSubtitle,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = vip.textSecondary,
                             )
@@ -464,7 +466,7 @@ fun EditQuestionDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = "Sualı sil",
+                                contentDescription = s.deleteAction,
                                 tint = vip.rose,
                             )
                         }
@@ -476,7 +478,7 @@ fun EditQuestionDialog(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Close,
-                                contentDescription = "Bağla",
+                                contentDescription = s.closeCd,
                                 tint = vip.textSecondary,
                             )
                         }
@@ -497,7 +499,7 @@ fun EditQuestionDialog(
                         OutlinedTextField(
                             value = questionText,
                             onValueChange = { questionText = it },
-                            label = { Text("Sual mətni") },
+                            label = { Text(s.editQuestionTextLabel) },
                             minLines = 2,
                             maxLines = 6,
                             shape = RoundedCornerShape(14.dp),
@@ -507,7 +509,7 @@ fun EditQuestionDialog(
                         )
 
                         Text(
-                            text = "Variantlar (doğru cavab üçün hərfə toxunun):",
+                            text = s.editOptionsHint,
                             style = MaterialTheme.typography.labelMedium,
                             color = vip.textSecondary,
                         )
@@ -536,7 +538,7 @@ fun EditQuestionDialog(
                                         if (isCorrect) {
                                             Icon(
                                                 imageVector = Icons.Default.Check,
-                                                contentDescription = "Doğru cavab seçilib",
+                                                contentDescription = s.selectedBadge,
                                                 tint = MaterialTheme.colorScheme.onPrimary,
                                                 modifier = Modifier.size(20.dp),
                                             )
@@ -554,7 +556,7 @@ fun EditQuestionDialog(
                                 OutlinedTextField(
                                     value = optValue,
                                     onValueChange = { optionsState[idx] = it },
-                                    label = { Text("${QuizEngine.optionPrefix(idx)} variantı") },
+                                    label = { Text("${QuizEngine.optionPrefix(idx)} ${s.editOptionSuffix}") },
                                     maxLines = 3,
                                     shape = RoundedCornerShape(12.dp),
                                     modifier = Modifier
@@ -578,7 +580,7 @@ fun EditQuestionDialog(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.DeleteOutline,
-                                            contentDescription = "Variantı sil",
+                                            contentDescription = s.deleteAction,
                                             tint = vip.rose,
                                             modifier = Modifier.size(18.dp),
                                         )
@@ -599,18 +601,18 @@ fun EditQuestionDialog(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Add,
-                                    contentDescription = "Variant əlavə et",
+                                    contentDescription = s.addOptionButton,
                                     tint = vip.gold,
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.size(6.dp))
-                                Text("Variant əlavə et", color = vip.gold)
+                                Text(s.addOptionButton, color = vip.gold)
                             }
                         }
 
                         if (!canSave) {
                             Text(
-                                text = "Sual mətni və ən azı 2 fərqli variant boş olmamalıdır.",
+                                text = s.editValidationError,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = vip.rose,
                             )
@@ -638,7 +640,7 @@ fun EditQuestionDialog(
                             border = BorderStroke(1.dp, vip.goldBorder),
                         ) {
                             Text(
-                                text = "Saxla",
+                                text = s.saveButton,
                                 color = vip.gold,
                                 maxLines = 1,
                             )
@@ -664,7 +666,7 @@ fun EditQuestionDialog(
                             ),
                         ) {
                             Text(
-                                text = "Saxla və Qarışdır",
+                                text = s.saveAndShuffleButton,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

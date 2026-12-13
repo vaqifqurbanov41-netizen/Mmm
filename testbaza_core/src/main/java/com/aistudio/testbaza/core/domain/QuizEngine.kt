@@ -308,4 +308,70 @@ object QuizEngine {
             else -> "$secs san"
         }
     }
+
+    fun formatQuestionAsDocumentText(question: QuizQuestion): String = buildString {
+        append("${question.questionNumber}. ${question.questionText}")
+        question.allOptions.forEachIndexed { idx, opt ->
+            appendLine()
+            val prefix = if (question.hasConfirmedKey && opt == question.correctText) "*" else ""
+            append("$prefix${optionPrefix(idx)}) $opt")
+        }
+    }
+
+    fun formatBankAsDocumentText(questions: List<QuizQuestion>): String =
+        questions.joinToString("\n\n") { formatQuestionAsDocumentText(it) }
+
+    fun parseSingleQuestionDocumentBlock(
+        rawBlock: String,
+        fallbackNumber: Int,
+    ): ParsedQuestion? {
+        val trimmed = rawBlock.trim()
+        if (trimmed.isEmpty()) return null
+
+        val parsed = QuizDocumentParser.parseRawText(
+            rawText = trimmed,
+            title = "Section",
+            rule = AnswerRule.MARKER,
+        ).getOrNull()?.questions?.firstOrNull()
+        if (parsed != null && parsed.allOptions.size >= 2) {
+            return parsed
+        }
+
+        val lines = trimmed.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.size < 3) return null
+        val optionPattern = Regex("""^(\*?)\s*([A-Fa-fƏəА-Еа-е])[\.\)\:]\s*(.+)$""")
+        val firstOptionIdx = lines.indexOfFirst { optionPattern.matches(it) }
+        if (firstOptionIdx <= 0) return null
+
+        val qHeader = lines.subList(0, firstOptionIdx).joinToString(" ")
+            .replace(Regex("""^\d{1,4}\s*[\.\)\:]\s*"""), "")
+            .trim()
+        if (qHeader.isEmpty()) return null
+
+        val options = mutableListOf<String>()
+        var correctOption: String? = null
+        for (i in firstOptionIdx until lines.size) {
+            val line = lines[i]
+            val match = optionPattern.matchEntire(line)
+            val isMarked = match?.groupValues?.get(1) == "*" || line.startsWith("*") || line.startsWith("+") || line.startsWith("✓")
+            val optText = (match?.groupValues?.get(3) ?: line.replace(Regex("""^[\*\+✓•\-]\s*"""), "")).trim()
+            if (optText.isNotEmpty() && optText !in options) {
+                options.add(optText)
+                if (isMarked && correctOption == null) {
+                    correctOption = optText
+                }
+            }
+        }
+        if (options.size < 2) return null
+
+        return ParsedQuestion(
+            questionNumber = fallbackNumber,
+            category = "",
+            isExam = false,
+            questionText = qHeader,
+            allOptions = options,
+            correctText = correctOption ?: options.first(),
+            hasConfirmedKey = true,
+        )
+    }
 }

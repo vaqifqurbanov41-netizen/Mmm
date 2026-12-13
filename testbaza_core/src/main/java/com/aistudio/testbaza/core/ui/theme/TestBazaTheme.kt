@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aistudio.testbaza.core.R
+import com.aistudio.testbaza.core.domain.TestBazaLanguage
 import com.aistudio.testbaza.core.domain.TestBazaThemeMode
 
 val OutfitFamily = FontFamily(
@@ -201,12 +202,17 @@ private val TestBazaShapes = Shapes(
 @Composable
 fun TestBazaTheme(
     themeMode: TestBazaThemeMode,
+    language: TestBazaLanguage = TestBazaLanguage.AZ,
     content: @Composable () -> Unit,
 ) {
     val tokens = if (themeMode == TestBazaThemeMode.DARK) VipDarkTokens else VipLightTokens
     val colorScheme = if (themeMode == TestBazaThemeMode.DARK) VipDarkMaterialScheme else VipLightMaterialScheme
+    val strings = testBazaStringsFor(language)
 
-    CompositionLocalProvider(LocalVipColors provides tokens) {
+    CompositionLocalProvider(
+        LocalVipColors provides tokens,
+        LocalTestBazaStrings provides strings,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = TestBazaTypography,

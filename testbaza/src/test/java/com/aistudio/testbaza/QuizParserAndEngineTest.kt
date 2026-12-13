@@ -7,7 +7,9 @@ import com.aistudio.testbaza.core.domain.QuestionMasteryStatus
 import com.aistudio.testbaza.core.domain.QuizDocumentParser
 import com.aistudio.testbaza.core.domain.QuizEngine
 import com.aistudio.testbaza.core.domain.StyledLine
+import com.aistudio.testbaza.core.domain.TestBazaLanguage
 import com.aistudio.testbaza.core.domain.QuizQuestion
+import com.aistudio.testbaza.core.ui.theme.testBazaStringsFor
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
@@ -663,5 +665,59 @@ class QuizParserAndEngineTest {
             assertTrue("Expected confirmed key at #${q.questionNumber}", q.hasConfirmedKey)
             assertTrue("Correct answer missing in options at #${q.questionNumber}", q.correctText in q.allOptions)
         }
+    }
+
+    @Test
+    fun documentSectionFormatAndParseRoundTripPreservesEditedFields() {
+        val original = QuizQuestion(
+            rowId = 10L,
+            bankId = 1L,
+            questionNumber = 7,
+            category = "Ümumi",
+            isExam = false,
+            questionText = "Azərbaycanın dövlət dili hansıdır?",
+            allOptions = listOf("Türk dili", "Azərbaycan dili", "İngilis dili"),
+            correctText = "Azərbaycan dili",
+            hasConfirmedKey = true,
+            masteryStatus = QuestionMasteryStatus.NEW,
+            wrongCount = 0,
+            correctStreak = 0,
+        )
+
+        val docText = QuizEngine.formatQuestionAsDocumentText(original)
+        assertTrue(docText.contains("*B) Azərbaycan dili"))
+
+        val editedBlock = """
+            7. Azərbaycan Respublikasının paytaxtı hansıdır?
+            A) Gəncə
+            B) Sumqayıt
+            *C) Bakı
+            D) Şəki
+        """.trimIndent()
+        val reparsed = QuizEngine.parseSingleQuestionDocumentBlock(editedBlock, fallbackNumber = 7)
+        requireNotNull(reparsed)
+        assertEquals("Azərbaycan Respublikasının paytaxtı hansıdır?", reparsed.questionText)
+        assertEquals(listOf("Gəncə", "Sumqayıt", "Bakı", "Şəki"), reparsed.allOptions)
+        assertEquals("Bakı", reparsed.correctText)
+        assertTrue(reparsed.hasConfirmedKey)
+    }
+
+    @Test
+    fun localizedStringsProvideDistinctTranslationsForAzEnRu() {
+        val az = testBazaStringsFor(TestBazaLanguage.AZ)
+        val en = testBazaStringsFor(TestBazaLanguage.EN)
+        val ru = testBazaStringsFor(TestBazaLanguage.RU)
+
+        assertEquals("Tənzimləmələr", az.settingsTitle)
+        assertEquals("Settings", en.settingsTitle)
+        assertEquals("Настройки", ru.settingsTitle)
+
+        assertEquals("İmtahan Yarat", az.createExamTitle)
+        assertEquals("Create Exam", en.createExamTitle)
+        assertEquals("Создать экзамен", ru.createExamTitle)
+
+        assertEquals("Proqramda Redaktə Et", az.editInAppTitle)
+        assertEquals("Edit in App", en.editInAppTitle)
+        assertEquals("Редактировать в приложении", ru.editInAppTitle)
     }
 }

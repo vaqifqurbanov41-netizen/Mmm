@@ -48,6 +48,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.aistudio.testbaza.core.domain.SessionQuestionItem
+import com.aistudio.testbaza.core.ui.theme.LocalTestBazaStrings
 import com.aistudio.testbaza.core.ui.theme.LocalVipColors
 
 @Composable
@@ -63,6 +64,7 @@ fun FlashcardSection(
     modifier: Modifier = Modifier,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     val density = LocalDensity.current.density
     val rotation by animateFloatAsState(
         targetValue = if (isFlipped) 180f else 0f,
@@ -138,11 +140,11 @@ fun FlashcardSection(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Əvvəlki kart",
+                    contentDescription = s.prevButton,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.size(6.dp))
-                Text("Əvvəlki")
+                Text(s.prevButton)
             }
 
             Button(
@@ -160,11 +162,11 @@ fun FlashcardSection(
             ) {
                 Icon(
                     imageVector = Icons.Default.Flip,
-                    contentDescription = "Kartı çevir",
+                    contentDescription = s.flipLabel,
                     modifier = Modifier.size(18.dp),
                 )
                 Spacer(Modifier.size(6.dp))
-                Text("Çevir")
+                Text(s.flipLabel)
             }
 
             Button(
@@ -180,11 +182,11 @@ fun FlashcardSection(
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ),
             ) {
-                Text("Növbəti")
+                Text(s.nextButton)
                 Spacer(Modifier.size(6.dp))
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                    contentDescription = "Növbəti kart",
+                    contentDescription = s.nextButton,
                     modifier = Modifier.size(18.dp),
                 )
             }
@@ -200,6 +202,7 @@ private fun FlashcardFrontFace(
     onToggleStar: () -> Unit,
 ) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -223,7 +226,7 @@ private fun FlashcardFrontFace(
                 border = BorderStroke(1.dp, vip.goldBorder),
             ) {
                 Text(
-                    text = "SUAL #${item.question.questionNumber} • ${currentIndex + 1}/$totalCount",
+                    text = "${s.questionLabelUpper} #${item.question.questionNumber} • ${currentIndex + 1}/$totalCount",
                     style = MaterialTheme.typography.labelSmall,
                     color = vip.gold,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -246,12 +249,12 @@ private fun FlashcardFrontFace(
                 ) {
                     Icon(
                         imageVector = if (item.question.isExam) Icons.Default.Star else Icons.Outlined.StarOutline,
-                        contentDescription = "Seçilmiş sual",
+                        contentDescription = if (item.question.isExam) s.starRemoveCd else s.starAddCd,
                         tint = if (item.question.isExam) vip.gold else vip.textSecondary,
                         modifier = Modifier.size(16.dp),
                     )
                     Text(
-                        text = if (item.question.isExam) "Seçilib" else "Seç",
+                        text = if (item.question.isExam) s.cardStarred else s.cardStar,
                         style = MaterialTheme.typography.labelMedium,
                         color = if (item.question.isExam) vip.gold else vip.textSecondary,
                     )
@@ -284,7 +287,7 @@ private fun FlashcardFrontFace(
         }
 
         Text(
-            text = "Cavabı görmək üçün karta toxunun",
+            text = s.cardTapToSeeAnswer,
             style = MaterialTheme.typography.labelMedium,
             color = vip.textSecondary,
         )
@@ -294,6 +297,7 @@ private fun FlashcardFrontFace(
 @Composable
 private fun FlashcardBackFace(item: SessionQuestionItem) {
     val vip = LocalVipColors.current
+    val s = LocalTestBazaStrings.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -312,12 +316,12 @@ private fun FlashcardBackFace(item: SessionQuestionItem) {
         ) {
             Icon(
                 imageVector = Icons.Default.CheckCircle,
-                contentDescription = "Doğru cavab",
+                contentDescription = s.cardCorrectAnswerHeader,
                 tint = vip.emerald,
                 modifier = Modifier.size(20.dp),
             )
             Text(
-                text = "DOĞRU CAVAB • SUAL #${item.question.questionNumber}",
+                text = "${s.cardCorrectAnswerHeader} • ${s.questionLabelUpper} #${item.question.questionNumber}",
                 style = MaterialTheme.typography.labelSmall,
                 color = vip.emerald,
             )
@@ -340,7 +344,7 @@ private fun FlashcardBackFace(item: SessionQuestionItem) {
         }
 
         Text(
-            text = "Suala qayıtmaq üçün toxunun",
+            text = s.cardTapToReturnQuestion,
             style = MaterialTheme.typography.labelMedium,
             color = vip.textSecondary,
         )
