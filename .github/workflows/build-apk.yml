@@ -162,10 +162,10 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Build AqroMeslehet, TNT, Xazine & Testbaza APKs
+      - name: Build AqroMeslehet, TNT, Xazine & Testbaza APKs + Testbaza AAB
         run: |
           set -o pipefail
-          if ! gradle :app:assembleDebug :texnonezaret:assembleDebug :texnobaxis:assembleDebug :testbaza:assembleDebug \
+          if ! gradle :app:assembleDebug :texnonezaret:assembleDebug :texnobaxis:assembleDebug :testbaza:assembleDebug :testbaza:bundleDebug \
             -PactiveApp=aqromeslehet \
             --no-daemon \
             --no-build-cache \
@@ -185,6 +185,29 @@ jobs:
             echo "::error title=Gradle Build Failed::$ESCAPED"
             exit 1
           fi
+
+      - name: Build Signed Testbaza Play Store Release AAB (if secrets configured)
+        id: release_aab
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$UPLOAD_KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "has_release_aab=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Release Signing Secrets Not Set::To generate a signed Play Store release .aab, add UPLOAD_KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD in GitHub Settings -> Secrets and variables -> Actions."
+            exit 0
+          fi
+          tr -d '\r\n ' <<< "$UPLOAD_KEYSTORE_BASE64" | base64 -d > my-upload-key.jks
+          export KEYSTORE_PATH="${PWD}/my-upload-key.jks"
+          gradle :testbaza:bundleRelease \
+            --no-daemon \
+            --no-build-cache \
+            --no-configuration-cache \
+            -Dorg.gradle.workers.max=2 \
+            -Dorg.gradle.jvmargs="-Xmx2560m -XX:MaxMetaspaceSize=768m -Djava.awt.headless=true -Dfile.encoding=UTF-8" \
+            --stacktrace
+          echo "has_release_aab=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload AqroMeslehet APK Artifact
         uses: actions/upload-artifact@v4
@@ -213,3 +236,19 @@ jobs:
           name: Testbaza-APK
           path: testbaza/build/outputs/apk/debug/testbaza-debug.apk
           if-no-files-found: error
+
+      - name: Upload Testbaza Debug AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Testbaza-Debug-AAB
+          path: testbaza/build/outputs/bundle/debug/testbaza-debug.aab
+          if-no-files-found: error
+
+      - name: Upload Testbaza Signed Release AAB Artifact
+        if: steps.release_aab.outputs.has_release_aab == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Testbaza-Release-AAB
+          path: testbaza/build/outputs/bundle/release/testbaza-release.aab
+          if-no-files-found: error
+
